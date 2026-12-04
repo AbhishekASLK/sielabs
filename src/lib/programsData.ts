@@ -19,22 +19,42 @@ export const PROGRAMS: ProgramDefinition[] = [
     id: 'python-ml',
     title: 'Python with Machine Learning',
     badge: 'Active Cohort',
-    schedule: 'Fri, Sat & Sun, 7:00 – 9:00 PM',
+    schedule: 'Sat, Sun, Tue & Wed',
     duration: '4 Months',
     link: '/programs/python-ml/index.html',
     modules: [
       {
         id: '01',
-        title: 'Advanced Python & Software Engineering Craft',
+        title: 'Python Fundamentals & Problem Solving',
         subtopics: [
-          'Python Internals: Memory model, mutability, references, namespaces & garbage collection',
-          'Advanced OOP & Patterns: Classes, inheritance, mixins, dunder methods & properties',
-          'Functional Paradigm: First-class functions, closures, decorators & generators',
-          'Environment & Tooling: Virtual environments (uv/venv), packaging & Git workflow'
+          'Getting Started & Tooling: Setting up Python, VS Code, variables, data types & input/output',
+          'Control Flow & Logic: Conditionals (if/elif/else), for & while loops & problem-solving intuition',
+          'Functions & Modularity: Reusable functions, arguments, default parameters, return values & scope',
+          'Strings & Error Handling: String manipulation, f-strings, tracebacks & try/except handling'
         ]
       },
       {
         id: '02',
+        title: 'Core Data Structures, Files & Practical Python',
+        subtopics: [
+          'Built-in Data Structures: Lists, Tuples, Sets, Dictionaries, slicing & comprehensions',
+          'File Handling & Data Formats: Reading & writing text, CSV & JSON files with context managers',
+          'Modules, Packages & APIs: Standard library, virtual environments (uv/venv) & fetching REST APIs',
+          'Git & GitHub Workflow: Version control fundamentals, commits, branching & clean repositories'
+        ]
+      },
+      {
+        id: '03',
+        title: 'Object-Oriented & Intermediate Python Craft',
+        subtopics: [
+          'Object-Oriented Programming: Classes, objects, __init__, attributes, inheritance & encapsulation',
+          'Python Internals & Clean Code: Memory references, mutability vs. immutability, dunder methods & type hints',
+          'Functional Python & Iterators: Lambda functions, closures, decorators, generators & iterators',
+          'Testing & Debugging: Writing unit tests with pytest, using debuggers & catching edge cases'
+        ]
+      },
+      {
+        id: '04',
         title: 'Mathematics for ML & Scientific Computing (NumPy & Pandas)',
         subtopics: [
           'Linear Algebra in Code: Vectors, matrices, dot products, eigenvalues & factorization',
@@ -44,7 +64,7 @@ export const PROGRAMS: ProgramDefinition[] = [
         ]
       },
       {
-        id: '03',
+        id: '05',
         title: 'Exploratory Data Analysis & Feature Engineering',
         subtopics: [
           'Data Cleaning & Imputation: Missing values, statistical imputations & IQR outlier detection',
@@ -54,7 +74,7 @@ export const PROGRAMS: ProgramDefinition[] = [
         ]
       },
       {
-        id: '04',
+        id: '06',
         title: 'Supervised Learning: Classical Algorithms in Depth',
         subtopics: [
           'Regression Models: Ordinary Least Squares, Ridge (L2), Lasso (L1) & ElasticNet',
@@ -65,7 +85,7 @@ export const PROGRAMS: ProgramDefinition[] = [
         ]
       },
       {
-        id: '05',
+        id: '07',
         title: 'Unsupervised Learning & Deep Learning Foundations',
         subtopics: [
           'Clustering Algorithms: K-Means clustering, Elbow method, Silhouette analysis & DBSCAN',
@@ -75,13 +95,23 @@ export const PROGRAMS: ProgramDefinition[] = [
         ]
       },
       {
-        id: '06',
+        id: '08',
         title: 'Model Deployment, Production ML & Capstone',
         subtopics: [
           'Model Serialization: Exporting production artifacts via Joblib, Pickle & ONNX runtimes',
           'REST API Serving: Building high-performance inference microservices using FastAPI & Pydantic',
           'Interactive Dashboards: Rapidly building live prediction dashboards with Streamlit',
           'Capstone Showcase: Deliver, deploy, and present an end-to-end Machine Learning pipeline project'
+        ]
+      },
+      {
+        id: '09',
+        title: 'Generative AI, LLMs & RAG Systems',
+        subtopics: [
+          'Transformers & LLM Foundations: Attention mechanism, tokenization, embeddings & foundation model architectures',
+          'Prompt Engineering & Structured Outputs: System prompts, few-shot prompting, chain-of-thought & Pydantic schemas',
+          'RAG (Retrieval-Augmented Generation): Document chunking, vector embeddings, FAISS/Chroma & semantic search',
+          'LLM APIs & Agentic Workflows: Integrating OpenAI/Gemini APIs, tool calling & building multi-step AI agents in Python'
         ]
       }
     ]
