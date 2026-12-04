@@ -390,24 +390,6 @@ function CertificateContent() {
               >
                 <Link
                   href="/programs/index.html"
-                  style={{
-                    color: '#6E6D68',
-                    textDecoration: 'none',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                    transition: 'color 0.15s ease',
-                  }}
-                  onMouseEnter={(e) => (e.currentTarget.style.color = '#141413')}
-                  onMouseLeave={(e) => (e.currentTarget.style.color = '#6E6D68')}
-                >
-                  Explore
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.6 }}>
-                    <polyline points="6 9 12 15 18 9" />
-                  </svg>
-                </Link>
-                <Link
-                  href="/#tracks"
                   style={{ color: '#6E6D68', textDecoration: 'none', transition: 'color 0.15s ease' }}
                   onMouseEnter={(e) => (e.currentTarget.style.color = '#141413')}
                   onMouseLeave={(e) => (e.currentTarget.style.color = '#6E6D68')}

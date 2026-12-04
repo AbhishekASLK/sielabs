@@ -271,13 +271,7 @@ export default function Home() {
 
               {/* Navigation Links */}
               <div className={`nav-links ${isNavOpen ? 'show' : ''}`} id="navLinks">
-                <a href="/programs/index.html" onClick={() => setIsNavOpen(false)} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                  Explore
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.6 }}>
-                    <polyline points="6 9 12 15 18 9" />
-                  </svg>
-                </a>
-                <a href="#tracks" onClick={() => setIsNavOpen(false)}>Programs</a>
+                <a href="/programs/index.html" onClick={() => setIsNavOpen(false)}>Programs</a>
                 <a href="/products/index.html" onClick={() => setIsNavOpen(false)}>Products</a>
                 <a href="/careers/index.html" onClick={() => setIsNavOpen(false)}>Careers</a>
                 <a
@@ -652,283 +646,41 @@ export default function Home() {
           </h2>
 
           <div className="claude-tracks-grid reveal">
-            {/* Card 1: Python & ML */}
+            {/* Card 1: Python with Machine Learning */}
             <a href="programs/python-ml/index.html" className="claude-track-card">
-              <div className="claude-window-preview">
-                {/* Window Chrome */}
-                <div className="claude-window-dots">
-                  <div className="claude-window-dot red" />
-                  <div className="claude-window-dot yellow" />
-                  <div className="claude-window-dot green" />
-                </div>
-                {/* Topographic Lines Overlay */}
-                <svg className="claude-topography-lines" viewBox="0 0 300 150" fill="none" stroke="var(--gold)" strokeWidth="1.2">
-                  <path d="M-20,40 Q60,10 140,50 T320,30" />
-                  <path d="M-10,70 Q70,40 150,80 T330,60" />
-                  <path d="M-10,100 Q80,70 160,110 T340,90" />
-                  <path d="M0,130 Q90,100 170,140 T350,120" />
-                </svg>
-                {/* Mockup Terminal Output */}
-                <div style={{ marginTop: '8px' }}>
-                  <div className="claude-terminal-line" style={{ color: '#E7DAD3' }}>
-                    <span style={{ color: 'var(--gold)' }}>$</span> python -m sie.ml.train --device cuda
-                  </div>
-                  <div className="claude-terminal-line" style={{ opacity: 0.7, marginTop: '4px' }}>
-                    [1/100] Loss: 0.041 | Latency: 4.2ms | ONNX exported
-                  </div>
-                  <div className="claude-terminal-line" style={{ color: '#34D399', marginTop: '4px' }}>
-                    ✓ Production inference microservice ready
-                  </div>
-                </div>
+              <div className="claude-window-preview" style={{ padding: 0, height: '220px' }}>
+                <img
+                  src="/programs/python-ml/python_ml_thumbnail.png"
+                  alt="Python with Machine Learning"
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                />
+                <span className="card-badge card-badge-ongoing">Active Cohort</span>
               </div>
               <div className="claude-track-body">
                 <h3 className="claude-track-title">Python with Machine Learning</h3>
                 <p className="claude-track-desc">
-                  Your thinking partner for production AI: master Python internals, vector math with NumPy, and build live prediction microservices from scratch.
+                  Start from Python fundamentals and grow into Machine Learning, PyTorch, FastAPI deployment, and Generative AI (LLMs &amp; RAG). Active cohort • Sat, Sun, Tue &amp; Wed.
                 </p>
               </div>
             </a>
 
             {/* Card 2: Open Source Mindset */}
             <a href="programs/open-source/index.html" className="claude-track-card">
-              <div className="claude-window-preview">
-                <div className="claude-window-dots">
-                  <div className="claude-window-dot red" />
-                  <div className="claude-window-dot yellow" />
-                  <div className="claude-window-dot green" />
-                </div>
-                <svg className="claude-topography-lines" viewBox="0 0 300 150" fill="none" stroke="#60A5FA" strokeWidth="1.2">
-                  <path d="M-20,30 Q80,20 160,60 T320,40" />
-                  <path d="M-10,60 Q90,50 170,90 T330,70" />
-                  <path d="M0,90 Q100,80 180,120 T340,100" />
-                </svg>
-                <div style={{ marginTop: '8px' }}>
-                  <div className="claude-terminal-line" style={{ color: '#E7DAD3' }}>
-                    <span style={{ color: '#60A5FA' }}>git</span> checkout -b feat/dialect-optimizer
-                  </div>
-                  <div className="claude-terminal-line" style={{ opacity: 0.7, marginTop: '4px' }}>
-                    pytest tests/dialects/test_postgres.py: 48 passed
-                  </div>
-                  <div className="claude-terminal-line" style={{ color: '#A78BFA', marginTop: '4px' }}>
-                    Merged: PR #1428 into tobymao/sqlglot
-                  </div>
-                </div>
+              <div className="claude-window-preview" style={{ padding: 0, height: '220px' }}>
+                <img
+                  src="/programs/open-source/static/opensource_thumbnail.jpg"
+                  alt="Open Source Mindset"
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                />
+                <span className="card-badge card-badge-completed">Archive</span>
               </div>
               <div className="claude-track-body">
                 <h3 className="claude-track-title">Open Source Mindset</h3>
                 <p className="claude-track-desc">
-                  Reverse engineer real-world codebases. Brief maintainers on complex bugs, write ironclad test suites, and merge pull requests into global projects.
+                  Master Git, GitHub, and reverse engineering real-world codebases to write test suites and merge pull requests into global repositories. Archive • Completed Cohort.
                 </p>
               </div>
             </a>
-
-            {/* Card 3: Applied Systems & Data */}
-            <a href="programs/index.html" className="claude-track-card">
-              <div className="claude-window-preview">
-                <div className="claude-window-dots">
-                  <div className="claude-window-dot red" />
-                  <div className="claude-window-dot yellow" />
-                  <div className="claude-window-dot green" />
-                </div>
-                <svg className="claude-topography-lines" viewBox="0 0 300 150" fill="none" stroke="#34D399" strokeWidth="1.2">
-                  <path d="M-20,50 Q70,30 150,70 T320,50" />
-                  <path d="M-10,80 Q80,60 160,100 T330,80" />
-                  <path d="M0,110 Q90,90 170,130 T340,110" />
-                </svg>
-                <div style={{ marginTop: '8px' }}>
-                  <div className="claude-terminal-line" style={{ color: '#E7DAD3' }}>
-                    <span style={{ color: '#34D399' }}>sie-pipeline</span> stream --topic telemetry.v1
-                  </div>
-                  <div className="claude-terminal-line" style={{ opacity: 0.7, marginTop: '4px' }}>
-                    Throughput: 1.2M msg/sec | DuckDB analytical query: 3ms
-                  </div>
-                  <div className="claude-terminal-line" style={{ color: '#FBBF24', marginTop: '4px' }}>
-                    Parquet lakehouse partition verified
-                  </div>
-                </div>
-              </div>
-              <div className="claude-track-body">
-                <h3 className="claude-track-title">Applied Systems & Data</h3>
-                <p className="claude-track-desc">
-                  Build software with depth. Plan, write, debug, and scale distributed ETL architectures, storage formats, and concurrent backends wherever you code.
-                </p>
-              </div>
-            </a>
-          </div>
-        </div>
-      </section>
-
-      {/* ── SECTION 3: COURSE SHOWCASE (Screenshot 2: Claude 101 Espresso Banner) ── */}
-      <section style={{ padding: '24px 0 80px' }}>
-        <div className="container">
-          {/* Espresso / Terracotta Brown Course Banner */}
-          <div className="claude-course-banner reveal">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '32px', flexWrap: 'wrap' }}>
-              <div style={{ flex: 1, minWidth: '280px' }}>
-                <a href="/programs/index.html" className="claude-breadcrumb-link">
-                  ← Academy / Active Cohort
-                </a>
-                <h2>Python ML 101</h2>
-                <p className="course-desc">
-                  Learn to use Python and Machine Learning for everyday engineering work, from fundamental internals and matrix operations to training models, serializing artifacts, and serving inference APIs.
-                </p>
-
-                {/* Metadata Pills Row */}
-                <div className="claude-chips-row">
-                  <div className="claude-meta-chip">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-                      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-                    </svg>
-                    6 modules
-                  </div>
-                  <div className="claude-meta-chip">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <circle cx="12" cy="12" r="10" />
-                      <polyline points="12 6 12 12 16 14" />
-                    </svg>
-                    4 months
-                  </div>
-                  <div className="claude-meta-chip">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-                    </svg>
-                    25 seats only
-                  </div>
-                  <div className="claude-meta-chip">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
-                      <path d="M6 12v5c3 3 9 3 12 0v-5" />
-                    </svg>
-                    Completion certificate
-                  </div>
-                </div>
-
-                {/* Primary & Secondary Buttons */}
-                <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', alignItems: 'center' }}>
-                  <a href="programs/python-ml/index.html" className="btn-primary" style={{ padding: '11px 24px' }}>
-                    Start course →
-                  </a>
-                  <a href="/login" className="btn-secondary" style={{ padding: '11px 24px', background: '#FFFFFF', borderColor: '#E5D6C7', color: '#3E231B' }}>
-                    Sign in to save progress
-                  </a>
-                </div>
-              </div>
-
-              {/* Medallion illustration badge (as seen in Claude 101 screenshot) */}
-              <div className="claude-medallion-badge" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <svg width="68" height="68" viewBox="0 0 48 48" fill="none" stroke="#A05236" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M14 14C14 8.47715 18.4772 4 24 4C29.5228 4 34 8.47715 34 14C34 18.148 31.4722 21.705 27.8596 23.2045C25.4294 24.2131 23.957 26.6853 23.957 29.317V30" />
-                  <circle cx="24" cy="38" r="2.5" fill="#A05236" />
-                  <path d="M8 20L4 24L8 28" />
-                  <path d="M40 20L44 24L40 28" />
-                </svg>
-              </div>
-            </div>
-          </div>
-
-          {/* Claude Academy Notification Callout Box */}
-          <div className="claude-callout-box reveal">
-            <div className="claude-callout-content">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ color: 'var(--gold)', flexShrink: 0 }}>
-                <circle cx="12" cy="12" r="10" />
-                <line x1="12" y1="16" x2="12" y2="12" />
-                <line x1="12" y1="8" x2="12.01" y2="8" />
-              </svg>
-              <span>Upcoming cohort starts soon. Intentionally capped at 25 engineers for rigorous 1-on-1 code reviews.</span>
-            </div>
-            <a href="programs/python-ml/index.html" className="claude-callout-btn">
-              See what’s inside
-            </a>
-          </div>
-
-          {/* 2-Column Curriculum Detail: "What you'll learn" vs Course Index */}
-          <div className="claude-curriculum-grid reveal">
-            {/* Left: What You'll Learn Card */}
-            <div style={{
-              background: '#FFFFFF',
-              border: '1px solid #E5E3DC',
-              borderRadius: '18px',
-              padding: '32px',
-            }}>
-              <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '22px', color: '#141413', marginBottom: '8px', fontWeight: 400 }}>
-                What you'll learn
-              </h3>
-              <p style={{ color: '#6E6D68', fontSize: '13.5px', marginBottom: '20px' }}>
-                By the end of this program, you will be able to:
-              </p>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                {[
-                  "Explain Python internals: memory model, references, dunder methods, and decorators.",
-                  "Master NumPy N-dimensional array manipulation, SIMD vectorization, and broadcasting.",
-                  "Wrangle and clean large datasets with production-grade Pandas transformations.",
-                  "Derive, train, and evaluate classical Supervised and Unsupervised machine learning models.",
-                  "Understand PyTorch tensor computing, autograd computational graphs, and loss optimization.",
-                  "Package and deploy production inference microservices with FastAPI, ONNX, and Docker."
-                ].map((item, idx) => (
-                  <div key={idx} style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginTop: '4px' }}>
-                      <polyline points="9 18 15 12 9 6" />
-                    </svg>
-                    <span style={{ fontSize: '14px', color: '#141413', lineHeight: 1.6 }}>{item}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Right: Course Syllabus Sidebar */}
-            <div style={{
-              background: '#FFFFFF',
-              border: '1px solid #E5E3DC',
-              borderRadius: '18px',
-              padding: '32px',
-            }}>
-              <span style={{ fontSize: '11px', fontWeight: 600, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--gold)', display: 'block', marginBottom: '16px' }}>
-                Course Syllabus
-              </span>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                {[
-                  { id: '01', title: 'Advanced Python Internals' },
-                  { id: '02', title: 'Mathematics for ML & NumPy' },
-                  { id: '03', title: 'Feature Engineering & EDA' },
-                  { id: '04', title: 'Supervised Learning in Depth' },
-                  { id: '05', title: 'PyTorch & Deep Learning' },
-                  { id: '06', title: 'Model Serving & Capstone' },
-                ].map((mod) => (
-                  <a
-                    key={mod.id}
-                    href="programs/python-ml/index.html"
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '10px 14px',
-                      background: '#FAF9F5',
-                      borderRadius: '10px',
-                      border: '1px solid #EAE6DF',
-                      color: '#141413',
-                      fontSize: '13.5px',
-                      textDecoration: 'none',
-                      transition: 'all 0.15s ease',
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.borderColor = 'rgba(217, 119, 87, 0.4)';
-                      e.currentTarget.style.backgroundColor = '#F5F2EB';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.borderColor = '#EAE6DF';
-                      e.currentTarget.style.backgroundColor = '#FAF9F5';
-                    }}
-                  >
-                    <span>
-                      <span style={{ color: '#8E8D88', marginRight: '8px', fontSize: '12px' }}>{mod.id}</span>
-                      {mod.title}
-                    </span>
-                    <span style={{ color: '#8E8D88', fontSize: '12px' }}>→</span>
-                  </a>
-                ))}
-              </div>
-            </div>
           </div>
         </div>
       </section>
