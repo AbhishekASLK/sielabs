@@ -41,6 +41,22 @@ export async function getOrSeedPrograms(): Promise<ProgramDefinition[]> {
       }));
     }
 
+    // One-time migration if python-ml still holds the legacy syllabus
+    const pythonMlDoc = dbPrograms.find(doc => doc.programId === 'python-ml');
+    if (pythonMlDoc && pythonMlDoc.modules?.[0]?.title === 'Computer Fundamentals') {
+      const defaultPythonMl = PROGRAMS.find(p => p.id === 'python-ml');
+      if (defaultPythonMl) {
+        pythonMlDoc.schedule = defaultPythonMl.schedule;
+        pythonMlDoc.duration = defaultPythonMl.duration;
+        pythonMlDoc.modules = defaultPythonMl.modules.map(m => ({
+          id: m.id,
+          title: m.title,
+          subtopics: m.subtopics || []
+        }));
+        await pythonMlDoc.save();
+      }
+    }
+
     return dbPrograms.map(doc => ({
       id: doc.programId,
       title: doc.title,

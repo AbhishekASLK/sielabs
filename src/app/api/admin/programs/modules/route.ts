@@ -3,6 +3,7 @@ import connectToDatabase from '@/lib/mongodb';
 import Program from '@/models/Program';
 import ProgramProgress from '@/models/ProgramProgress';
 import { getOrSeedPrograms } from '@/lib/programService';
+import { PROGRAMS } from '@/lib/programsData';
 
 import { isAuthorizedAdmin } from '@/lib/adminAuth';
 
@@ -164,5 +165,55 @@ export async function PUT(req: Request) {
   } catch (error) {
     console.error('Update module error:', error);
     return NextResponse.json({ message: 'Failed to update module', error: String(error) }, { status: 500 });
+  }
+}
+
+// Sync Program modules & metadata from static defaults (programsData.ts)
+export async function PATCH(req: Request) {
+  try {
+    const body = await req.json();
+    const { adminUser, programId } = body;
+
+    const authorized = await isAuthorizedAdmin(req, adminUser);
+    if (!authorized) {
+      return NextResponse.json({ message: 'Unauthorized: Admin access required' }, { status: 403 });
+    }
+
+    if (!programId) {
+      return NextResponse.json({ message: 'programId is required' }, { status: 400 });
+    }
+
+    const defaultProg = PROGRAMS.find(p => p.id === programId);
+    if (!defaultProg) {
+      return NextResponse.json({ message: 'Default program definition not found' }, { status: 404 });
+    }
+
+    await connectToDatabase();
+    const updated = await Program.findOneAndUpdate(
+      { programId },
+      {
+        $set: {
+          title: defaultProg.title,
+          badge: defaultProg.badge,
+          schedule: defaultProg.schedule,
+          duration: defaultProg.duration,
+          link: defaultProg.link,
+          modules: defaultProg.modules.map(m => ({
+            id: m.id,
+            title: m.title,
+            subtopics: m.subtopics || []
+          }))
+        }
+      },
+      { upsert: true, new: true }
+    );
+
+    return NextResponse.json({
+      message: `${defaultProg.title} synced from defaults`,
+      modules: updated.modules
+    }, { status: 200 });
+  } catch (error) {
+    console.error('Sync program error:', error);
+    return NextResponse.json({ message: 'Failed to sync program', error: String(error) }, { status: 500 });
   }
 }
