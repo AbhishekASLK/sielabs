@@ -113,7 +113,7 @@ export default function AboutPage() {
                   backgroundColor: "#FFFFFF",
                   color: "#141413",
                   border: "1px solid #E5E3DC",
-                  borderRadius: "9999px",
+                  borderRadius: "8px",
                   fontWeight: 600,
                   textDecoration: "none",
                   transition: "all 0.15s ease",
@@ -279,7 +279,7 @@ export default function AboutPage() {
                     fontWeight: 500,
                     textDecoration: "none",
                     padding: "8px 16px",
-                    borderRadius: "9999px",
+                    borderRadius: "8px",
                   }}
                 >
                   Sign in
@@ -503,7 +503,7 @@ export default function AboutPage() {
               href="https://linkedin.com/in/abhishekaslk"
               target="_blank"
               rel="noreferrer"
-              style={{ padding: "8px 18px", fontSize: "13px", fontWeight: 600, backgroundColor: "#0A66C2", color: "#FFFFFF", borderRadius: "9999px", textDecoration: "none" }}
+              style={{ padding: "8px 18px", fontSize: "13px", fontWeight: 600, backgroundColor: "#0A66C2", color: "#FFFFFF", borderRadius: "8px", textDecoration: "none" }}
             >
               Message on LinkedIn
             </a>
@@ -511,7 +511,7 @@ export default function AboutPage() {
               href="https://chat.whatsapp.com/FhMDzQ9D6oVJ7E9WT21Xw6?s=cl&p=a&ilr=1"
               target="_blank"
               rel="noreferrer"
-              style={{ padding: "8px 18px", fontSize: "13px", fontWeight: 600, backgroundColor: "#FFFFFF", color: "#141413", border: "1px solid #DCD8CD", borderRadius: "9999px", textDecoration: "none" }}
+              style={{ padding: "8px 18px", fontSize: "13px", fontWeight: 600, backgroundColor: "#FFFFFF", color: "#141413", border: "1px solid #DCD8CD", borderRadius: "8px", textDecoration: "none" }}
             >
               Join WhatsApp
             </a>

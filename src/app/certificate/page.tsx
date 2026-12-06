@@ -425,7 +425,7 @@ function CertificateContent() {
                   gap: '8px',
                   backgroundColor: '#F3F1EC',
                   border: '1px solid #E5E3DC',
-                  borderRadius: '9999px',
+                  borderRadius: '8px',
                   padding: '7px 14px',
                   width: '260px',
                 }}
@@ -478,7 +478,7 @@ function CertificateContent() {
                   backgroundColor: '#FFFFFF',
                   color: '#141413',
                   border: '1px solid #E5E3DC',
-                  borderRadius: '9999px',
+                  borderRadius: '8px',
                   fontWeight: 600,
                   textDecoration: 'none',
                   transition: 'all 0.15s ease',
@@ -719,7 +719,7 @@ function CertificateContent() {
                     backgroundColor: '#141413',
                     color: '#FAF9F5',
                     padding: '8px 18px',
-                    borderRadius: '9999px',
+                    borderRadius: '8px',
                     fontSize: '13px',
                     fontWeight: 600,
                     textDecoration: 'none',
@@ -1078,7 +1078,7 @@ function CertificateContent() {
                 color: '#141413',
                 border: '1px solid #E5E3DC',
                 padding: '10px 20px',
-                borderRadius: '9999px',
+                borderRadius: '8px',
                 fontSize: '13.5px',
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -1106,7 +1106,7 @@ function CertificateContent() {
                 color: '#141413',
                 border: '1px solid #E5E3DC',
                 padding: '10px 20px',
-                borderRadius: '9999px',
+                borderRadius: '8px',
                 fontSize: '13.5px',
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -1143,7 +1143,7 @@ function CertificateContent() {
                 color: '#FFFFFF',
                 border: '1px solid #D97757',
                 padding: '10px 20px',
-                borderRadius: '9999px',
+                borderRadius: '8px',
                 fontSize: '13.5px',
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -1421,7 +1421,7 @@ function CertificateContent() {
                   onClick={() => setIsEditModalOpen(false)}
                   style={{
                     padding: '9px 18px',
-                    borderRadius: '9999px',
+                    borderRadius: '8px',
                     border: '1px solid #E5E3DC',
                     backgroundColor: 'transparent',
                     color: '#6E6D68',
@@ -1436,7 +1436,7 @@ function CertificateContent() {
                   type="submit"
                   style={{
                     padding: '9px 20px',
-                    borderRadius: '9999px',
+                    borderRadius: '8px',
                     border: 'none',
                     backgroundColor: '#D97757',
                     color: '#FFFFFF',
@@ -1522,7 +1522,7 @@ export default function CertificatePage() {
             justifyContent: 'center',
             backgroundColor: '#FAF9F5',
             color: '#6E6D68',
-            fontFamily: 'system-ui, sans-serif',
+            fontFamily: 'var(--font-sans)',
           }}
         >
           Loading SieLabs Certificate...

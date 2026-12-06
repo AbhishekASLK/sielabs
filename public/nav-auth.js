@@ -20,7 +20,7 @@
         font-size: 13.5px;
         font-weight: 500;
         padding: 7px 16px;
-        border-radius: 9999px;
+        border-radius: 8px;
         transition: all 0.2s ease;
         box-sizing: border-box;
       }
@@ -308,7 +308,7 @@
               <textarea id="sieInqMessage" rows="2" placeholder="Ask a question or request callback..." style="width: 100%; padding: 5px 9px; font-size: 12px; border-radius: 7px; border: 1px solid #DCD8CD; background: #FFFFFF; color: #141413; outline: none; resize: none; box-sizing: border-box; font-family: inherit;"></textarea>
             </div>
 
-            <button type="submit" id="sieInqSubmitBtn" style="width: 100%; padding: 8px 14px; background-color: #D97757; color: #FFFFFF; border: none; border-radius: 9999px; font-size: 12.5px; font-weight: 600; cursor: pointer; box-shadow: 0 2px 6px rgba(217, 119, 87, 0.25); margin-top: 2px;">
+            <button type="submit" id="sieInqSubmitBtn" style="width: 100%; padding: 8px 14px; background-color: #D97757; color: #FFFFFF; border: none; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; box-shadow: 0 2px 6px rgba(217, 119, 87, 0.25); margin-top: 2px;">
               Request Callback →
             </button>
             <p style="text-align: center; font-size: 10px; color: #9C9A92; margin: 0;">
@@ -327,10 +327,10 @@
               Thank you! Our mentors will message or call you shortly.
             </p>
             <div style="display: flex; flex-direction: column; gap: 6px;">
-              <a href="https://chat.whatsapp.com/FhMDzQ9D6oVJ7E9WT21Xw6?s=cl&p=a&ilr=1" target="_blank" rel="noreferrer" style="display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; background-color: #D97757; color: #FFFFFF; border-radius: 9999px; font-weight: 600; font-size: 12.5px; text-decoration: none;">
+              <a href="https://chat.whatsapp.com/FhMDzQ9D6oVJ7E9WT21Xw6?s=cl&p=a&ilr=1" target="_blank" rel="noreferrer" style="display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; background-color: #D97757; color: #FFFFFF; border-radius: 8px; font-weight: 600; font-size: 12.5px; text-decoration: none;">
                 Join WhatsApp Community
               </a>
-              <button type="button" id="sieInquiryDoneBtn" style="padding: 7px 14px; background: transparent; border: 1px solid #DCD8CD; border-radius: 9999px; color: #6E6D68; font-weight: 500; font-size: 12px; cursor: pointer;">
+              <button type="button" id="sieInquiryDoneBtn" style="padding: 7px 14px; background: transparent; border: 1px solid #DCD8CD; border-radius: 8px; color: #6E6D68; font-weight: 500; font-size: 12px; cursor: pointer;">
                 Done
               </button>
             </div>
@@ -742,7 +742,7 @@
       if (mobileAuth) {
         mobileAuth.innerHTML = `
           <div class="mobile-auth-guest" style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
-            <a href="/login" class="nav-auth-btn nav-auth-btn--ghost" style="width: 100%; text-align: center; justify-content: center; padding: 10px 16px; font-size: 13.5px; border-radius: 9999px; background: #F6F4EE; border: 1px solid #E8E5DD;">Sign in</a>
+            <a href="/login" class="nav-auth-btn nav-auth-btn--ghost" style="width: 100%; text-align: center; justify-content: center; padding: 10px 16px; font-size: 13.5px; border-radius: 8px; background: #F6F4EE; border: 1px solid #E8E5DD;">Sign in</a>
           </div>
         `;
       }

@@ -3357,7 +3357,7 @@ export default function AdminPage() {
                     fontSize: "13px",
                     outline: "none",
                     resize: "vertical",
-                    fontFamily: "system-ui, sans-serif",
+                    fontFamily: "var(--font-sans)",
                     boxSizing: "border-box"
                   }}
                 />

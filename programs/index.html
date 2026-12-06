@@ -42,43 +42,266 @@
     rel="stylesheet">
   <link rel="stylesheet" href="../style.css">
   <style>
-    .filter-btn {
-      font-family: var(--font-sans, 'Outfit', system-ui, sans-serif);
-      font-size: 13px;
-      font-weight: 600;
-      letter-spacing: 0.01em;
-      padding: 8px 20px;
-      border-radius: 9999px;
-      border: 1px solid #E5E3DC;
-      background: #FFFFFF;
-      color: #6E6D68;
-      cursor: pointer;
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
-      outline: none;
+    .filter-seg {
+      position: relative;
       display: inline-flex;
       align-items: center;
-      justify-content: center;
-      user-select: none;
+      padding: 3px;
+      background: #EFEDE6;
+      border: 1px solid #E5E3DC;
+      border-radius: 8px;
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .filter-seg::-webkit-scrollbar { display: none; }
+    .filter-thumb {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      left: 0;
+      width: 0;
+      background: #FFFFFF;
+      border-radius: 6px;
+      box-shadow: 0 1px 2px rgba(20, 20, 19, 0.06), 0 2px 8px rgba(20, 20, 19, 0.06);
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), width 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: none;
+    }
+    .filter-thumb.no-anim { transition: none; }
+    .filter-seg .filter-btn {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border: 0;
+      border-radius: 6px;
+      background: none;
+      font-family: var(--font-sans, 'Outfit', system-ui, sans-serif);
+      font-size: 13px;
+      font-weight: 500;
       line-height: 1.4;
+      color: #6E6D68;
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+      box-shadow: none;
+      transform: none;
+      transition: color 0.2s;
     }
-    .filter-btn:hover {
-      border-color: #DCD7CC;
+    .filter-seg .filter-btn:hover,
+    .filter-seg .filter-btn:active {
       color: #141413;
-      background: #F3F1EC;
-      transform: translateY(-1px);
+      background: none;
+      transform: none;
     }
-    .filter-btn:active {
-      transform: translateY(0);
+    .filter-seg .filter-btn.active {
+      color: #141413;
+      font-weight: 600;
+      background: none;
+      box-shadow: none;
     }
-    .filter-btn.active {
-      background: var(--gold, #D97757);
-      color: #FFFFFF;
-      border-color: var(--gold, #D97757);
-      box-shadow: 0 2px 10px rgba(217, 119, 87, 0.28);
+    .filter-seg .filter-btn:focus-visible {
+      outline: 2px solid var(--gold, #D97757);
+      outline-offset: 1px;
+    }
+    .filter-count {
+      min-width: 16px;
+      padding: 0 5px;
+      border-radius: 9999px;
+      background: rgba(20, 20, 19, 0.06);
+      font-size: 10.5px;
+      line-height: 16px;
+      font-weight: 600;
+      text-align: center;
+      color: #6E6D68;
+      transition: background 0.2s, color 0.2s;
+    }
+    .filter-seg .filter-btn.active .filter-count {
+      background: var(--gold-pale, rgba(217, 119, 87, 0.09));
+      color: #A05236;
+    }
+    .filter-seg .filter-btn[data-empty="true"]:not(.active) { color: #9C9A92; }
+    .program-count-text {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-dim, #9C9A92);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .filter-thumb { transition: none; }
     }
     .program-card.filter-hidden {
       display: none !important;
+    }
+    /* ── Program cards ── */
+    .pcard-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 340px));
+      gap: 24px;
+    }
+    .pcard {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: #FFFFFF;
+      border: 1px solid #E8E5DD;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 1px 2px rgba(20, 20, 19, 0.04);
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s, border-color 0.3s;
+    }
+    .pcard:hover {
+      transform: translateY(-3px);
+      border-color: #DDD8CD;
+      box-shadow: 0 18px 36px -18px rgba(20, 20, 19, 0.22);
+    }
+    .pcard-link {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      border-radius: inherit;
+    }
+    .pcard-link:focus-visible {
+      outline: 2px solid var(--gold, #D97757);
+      outline-offset: 3px;
+    }
+    .pcard-media {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      background: #F3F1EC;
+    }
+    .pcard-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .pcard:hover .pcard-media img { transform: scale(1.03); }
+    .pcard.is-archived .pcard-media img { filter: saturate(0.55); }
+    .pcard-status {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #6E6D68;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    }
+    .pcard-status.is-open { color: #1F6B3A; }
+    .pcard-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #2F8F4E;
+      box-shadow: 0 0 0 3px rgba(47, 143, 78, 0.18);
+    }
+    .pcard-body {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      padding: 20px 22px 20px;
+    }
+    .pcard-kicker {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #9C9A92;
+      margin: 0 0 6px;
+    }
+    .pcard-title {
+      font-family: var(--font-serif);
+      font-size: 22px;
+      font-weight: 400;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+      color: #141413;
+      margin: 0 0 16px;
+    }
+    .pcard-facts {
+      list-style: none;
+      margin: 0 0 20px;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .pcard-facts li {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #4A4945;
+    }
+    .pcard-facts svg { color: #9C9A92; flex-shrink: 0; }
+    .pcard-facts li.is-accent { color: #A05236; }
+    .pcard-facts li.is-accent svg { color: var(--gold, #D97757); }
+    .pcard-foot {
+      margin-top: auto;
+      padding-top: 16px;
+      border-top: 1px solid #F0EDE6;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .pcard-price strong {
+      display: block;
+      font-size: 18px;
+      font-weight: 600;
+      color: #141413;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+    }
+    .pcard-price strong span {
+      font-size: 13px;
+      font-weight: 500;
+      color: #6E6D68;
+    }
+    .pcard-price small {
+      font-size: 12px;
+      color: #9C9A92;
+    }
+    .pcard-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: var(--gold-pale, rgba(217, 119, 87, 0.09));
+      color: #A05236;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background 0.2s, color 0.2s;
+    }
+    .pcard-cta svg { transition: transform 0.2s; }
+    .pcard:hover .pcard-cta { background: var(--gold, #D97757); color: #FFFFFF; }
+    .pcard:hover .pcard-cta svg { transform: translateX(2px); }
+    .pcard-cta.is-closed,
+    .pcard:hover .pcard-cta.is-closed {
+      background: #F3F1EC;
+      color: #9C9A92;
+    }
+    .pcard.filter-hidden { display: none !important; }
+    @media (max-width: 680px) {
+      .pcard-grid { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .pcard, .pcard-media img { transition: none; }
+      .pcard:hover { transform: none; }
     }
   </style>
 
@@ -187,142 +410,79 @@
           </h1>
         </div>
 
-        <!-- ── CLAUDE ACADEMY PILL FILTER BAR ── -->
+        <!-- ── STATUS FILTER (segmented control) ── -->
         <div class="program-filters reveal" id="programFilters" style="display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 32px; flex-wrap: wrap;">
-          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <button class="filter-btn active" data-filter="all">All Cohorts</button>
-            <button class="filter-btn" data-filter="ongoing">Ongoing</button>
-            <button class="filter-btn" data-filter="upcoming">Upcoming</button>
-            <button class="filter-btn" data-filter="archive">Archive</button>
+          <div class="filter-seg" role="group" aria-label="Filter programs by status">
+            <span class="filter-thumb no-anim" aria-hidden="true"></span>
+            <button type="button" class="filter-btn active" data-filter="all" aria-pressed="true">All <span class="filter-count" data-count-for="all">2</span></button>
+            <button type="button" class="filter-btn" data-filter="ongoing" aria-pressed="false">Ongoing <span class="filter-count" data-count-for="ongoing">1</span></button>
+            <button type="button" class="filter-btn" data-filter="upcoming" aria-pressed="false">Upcoming <span class="filter-count" data-count-for="upcoming">1</span></button>
+            <button type="button" class="filter-btn" data-filter="archive" aria-pressed="false">Archive <span class="filter-count" data-count-for="archive">1</span></button>
           </div>
-          <div style="font-size: 13px; color: var(--text-muted); font-weight: 500;" id="programCountText">
+          <div class="program-count-text" id="programCountText" aria-live="polite">
             Showing 2 programs
           </div>
         </div>
 
-        <!-- ── PROGRAM GRID (Redesigned in Claude Light Mode) ── -->
-        <div class="program-grid reveal" id="programGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 320px)); gap: 22px;">
-          
+        <!-- ── PROGRAM GRID ── -->
+        <div class="pcard-grid reveal" id="programGrid">
+
           <!-- Card 1: Python with Machine Learning -->
-          <div class="program-card" data-status="ongoing upcoming" data-title="python with machine learning">
-            <a href="python-ml/index.html"
-              style="position: absolute; inset: 0; z-index: 3; border-radius: inherit;"
-              aria-label="View Python with Machine Learning details"></a>
-            
-            <div class="program-card-img-wrapper">
-              <img src="python-ml/python_ml_thumbnail.png" alt="Python with Machine Learning"
-                style="width: 100%; height: 100%; object-fit: cover; display: block;">
-              <span class="card-badge card-badge-ongoing">Active Cohort</span>
+          <article class="pcard" data-status="ongoing upcoming" data-title="python with machine learning">
+            <a href="python-ml/index.html" class="pcard-link" aria-label="View Python with Machine Learning details"></a>
+            <div class="pcard-media">
+              <img src="python-ml/python_ml_thumbnail.png" alt="" loading="lazy">
+              <span class="pcard-status is-open"><span class="pcard-dot" aria-hidden="true"></span>Enrolling now</span>
             </div>
-
-            <div class="program-card-content">
-              <span class="cap-kicker" style="color: var(--gold); font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;">
-                Machine Learning &bull; Applied AI
-              </span>
-              <h3 style="margin-bottom: 14px;">Python with Machine Learning</h3>
-              
-              <p class="program-schedule">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <polyline points="12 6 12 12 16 14"></polyline>
-                </svg>
-                Sat, Sun, Tue &amp; Wed
-              </p>
-              <p class="program-start-date">
-                &bull; Demo on 26th Dec &bull; Limited to 25 seats
-              </p>
-
-              <div class="program-card-footer">
-                <div class="panel-tags" style="display: flex; gap: 8px; align-items: center; margin-bottom: 0;">
-                  <span>4 Months</span>
-                  <span class="price-tag">
-                    <span class="price-new">₹2,000/mo (₹8,000)</span>
-                  </span>
+            <div class="pcard-body">
+              <p class="pcard-kicker">Machine Learning &middot; Applied AI</p>
+              <h3 class="pcard-title">Python with Machine Learning</h3>
+              <ul class="pcard-facts">
+                <li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M16 2.5v4M8 2.5v4M3 10h18"/></svg>Sat, Sun, Tue &amp; Wed</li>
+                <li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>4 months &middot; 25 seats</li>
+                <li class="is-accent"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>Demo class on 26 Dec</li>
+              </ul>
+              <div class="pcard-foot">
+                <div class="pcard-price">
+                  <strong>&#8377;2,000<span>/month</span></strong>
+                  <small>&#8377;8,000 total</small>
                 </div>
-                <a href="python-ml/index.html" class="program-cta">
-                  View Details &rarr;
-                </a>
+                <span class="pcard-cta">View details
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </span>
               </div>
             </div>
-          </div>
+          </article>
 
           <!-- Card 2: Open Source Mindset -->
-          <div class="program-card" data-status="archive" data-title="open source mindset git github">
-            <a href="open-source/index.html"
-              style="position: absolute; inset: 0; z-index: 3; border-radius: inherit;"
-              aria-label="View Open Source Mindset details"></a>
-            
-            <div class="program-card-img-wrapper">
-              <img src="open-source/static/opensource_thumbnail.jpg" alt="Open Source Mindset"
-                style="width: 100%; height: 100%; object-fit: cover; display: block;">
-              <span class="card-badge card-badge-completed">Archive</span>
+          <article class="pcard is-archived" data-status="archive" data-title="open source mindset git github">
+            <a href="open-source/index.html" class="pcard-link" aria-label="View Open Source Mindset details"></a>
+            <div class="pcard-media">
+              <img src="open-source/static/opensource_thumbnail.jpg" alt="" loading="lazy">
+              <span class="pcard-status">Completed</span>
             </div>
-
-            <div class="program-card-content">
-              <span class="cap-kicker" style="color: var(--gold); font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;">
-                Systems &bull; Open Source Craft
-              </span>
-              <h3 style="margin-bottom: 14px;">Open Source Mindset</h3>
-
-              <p class="program-schedule">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <polyline points="12 6 12 12 16 14"></polyline>
-                </svg>
-                Sat &amp; Sun, 5:30 PM – 7:30 PM
-              </p>
-              <p class="program-start-date" style="color: var(--text-muted);">
-                &bull; Previous batch successfully completed
-              </p>
-
-              <div class="program-card-footer">
-                <div class="panel-tags" style="display: flex; gap: 8px; align-items: center; margin-bottom: 0;">
-                  <span>4 Months</span>
-                  <span>₹2,000</span>
+            <div class="pcard-body">
+              <p class="pcard-kicker">Systems &middot; Open Source Craft</p>
+              <h3 class="pcard-title">Open Source Mindset</h3>
+              <ul class="pcard-facts">
+                <li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M16 2.5v4M8 2.5v4M3 10h18"/></svg>Sat &amp; Sun, 5:30 &ndash; 7:30 PM</li>
+                <li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>4 months</li>
+                <li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>Previous batch completed</li>
+              </ul>
+              <div class="pcard-foot">
+                <div class="pcard-price">
+                  <strong>&#8377;2,000</strong>
+                  <small>Program fee</small>
                 </div>
-                <a href="javascript:void(0)" class="program-cta program-cta-disabled">
-                  Enrollment Closed
-                </a>
+                <span class="pcard-cta is-closed">Enrollment closed</span>
               </div>
             </div>
-          </div>
+          </article>
 
         </div>
       </div>
     </section>
 
-    <!-- ── THE SIELABS METHODOLOGY (Claude Academy 3-Column Philosophy) ── -->
-    <section class="section-pad" style="padding-top: 72px; padding-bottom: 80px; border-top: 1px solid var(--border);">
-      <div class="container">
-        <div class="section-head reveal">
-          <div>
-            <p class="eyebrow" style="color: var(--gold);">Learning Philosophy</p>
-            <h2>Crafted for depth, retention, and real engineering impact.</h2>
-          </div>
-          <p class="section-desc">
-            Traditional bootcamps teach syntax and build toy projects. At SieLabs, we teach the reverse engineering mindset: navigating production systems, contributing to maintainers, and deploying live models.
-          </p>
-        </div>
-
-        <div class="cap-grid reveal">
-          <div class="cap-card">
-            <span class="cap-kicker">01 &bull; Reverse Engineering</span>
-            <h3>Understand the 'Why' behind code.</h3>
-            <p>Learn to read, dissect, and trace large codebases before writing a single line. Demystify framework internals, memory layouts, and architectural decisions.</p>
-          </div>
-          <div class="cap-card">
-            <span class="cap-kicker">02 &bull; Real Open Source PRs</span>
-            <h3>Maintainer-level code reviews.</h3>
-            <p>Work directly on active open-source projects like SQLGlot. Receive rigorous feedback, write comprehensive test suites, and merge pull requests.</p>
-          </div>
-          <div class="cap-card">
-            <span class="cap-kicker">03 &bull; Production Deployment</span>
-            <h3>From notebooks to live microservices.</h3>
-            <p>Ship inference services using FastAPI, optimize with ONNX, containerize with Docker, and present live capstones ready for production scale.</p>
-          </div>
-        </div>
-      </div>
-    </section>
   </main>
 
   <!-- ── FOOTER ── -->
@@ -408,7 +568,7 @@
 
     // ── Program Filters ──
     const filterBtns = document.querySelectorAll('.filter-btn');
-    const programCards = document.querySelectorAll('.program-card[data-status]');
+    const programCards = document.querySelectorAll('#programGrid [data-status]');
     const countText = document.getElementById('programCountText');
     const searchInput = document.getElementById('courseSearchInput');
 
@@ -437,10 +597,36 @@
       }
     }
 
+    // Per-filter counts
+    filterBtns.forEach(btn => {
+      const f = btn.getAttribute('data-filter');
+      const n = f === 'all'
+        ? programCards.length
+        : Array.from(programCards).filter(c => (c.getAttribute('data-status') || '').split(' ').includes(f)).length;
+      const badge = btn.querySelector('.filter-count');
+      if (badge) badge.textContent = n;
+      btn.dataset.empty = String(n === 0);
+    });
+
+    // Sliding highlight behind the active filter
+    const filterThumb = document.querySelector('.filter-thumb');
+    function moveThumb() {
+      const active = document.querySelector('.filter-btn.active');
+      if (!filterThumb || !active) return;
+      filterThumb.style.width = active.offsetWidth + 'px';
+      filterThumb.style.transform = `translateX(${active.offsetLeft}px)`;
+    }
+    moveThumb();
+    requestAnimationFrame(() => filterThumb?.classList.remove('no-anim'));
+    window.addEventListener('resize', moveThumb);
+    document.fonts?.ready.then(moveThumb);
+
     filterBtns.forEach(btn => {
       btn.addEventListener('click', () => {
-        filterBtns.forEach(b => b.classList.remove('active'));
+        filterBtns.forEach(b => { b.classList.remove('active'); b.setAttribute('aria-pressed', 'false'); });
         btn.classList.add('active');
+        btn.setAttribute('aria-pressed', 'true');
+        moveThumb();
         updateCardVisibility();
       });
     });

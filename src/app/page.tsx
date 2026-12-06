@@ -563,7 +563,7 @@ export default function Home() {
                     fontWeight: 450,
                     textDecoration: 'none',
                     padding: '8px 16px',
-                    borderRadius: '9999px',
+                    borderRadius: '8px',
                     transition: 'color 0.15s',
                   }}
                 >
@@ -624,7 +624,7 @@ export default function Home() {
                 Get started
               </button>
               <a href="/programs/index.html" className="btn-secondary">
-                Browse all resources
+                Explore Programs
               </a>
             </div>
           </div>

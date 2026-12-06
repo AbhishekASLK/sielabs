@@ -59,6 +59,14 @@ body {
   overflow-x: hidden;
 }
 
+/* Form controls don't inherit the page font by default — keep them on Outfit */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
 body::before {
   content: '';
   position: fixed;
@@ -118,7 +126,7 @@ body::after {
   gap: 10px;
   background: #EFECE4;
   border: 1px solid #E0DCD2;
-  border-radius: 9999px;
+  border-radius: 8px;
   padding: 7px 16px;
   color: #6E6D68;
   font-size: 13.5px;
@@ -207,7 +215,7 @@ header nav {
   font-size: 13px;
   font-weight: 500;
   padding: 8px 20px;
-  border-radius: 100px;
+  border-radius: 8px;
   transition: background 0.2s, border-color 0.2s, color 0.2s;
   letter-spacing: 0.02em;
 }
@@ -370,7 +378,7 @@ header nav {
   font-size: 14px;
   font-weight: 600;
   padding: 12px 26px;
-  border-radius: 100px;
+  border-radius: 8px;
   transition: background 0.2s, transform 0.15s;
   letter-spacing: 0.01em;
 }
@@ -391,7 +399,7 @@ header nav {
   font-size: 14px;
   font-weight: 500;
   padding: 12px 26px;
-  border-radius: 100px;
+  border-radius: 8px;
   transition: background 0.2s, border-color 0.2s, color 0.2s;
 }
 
