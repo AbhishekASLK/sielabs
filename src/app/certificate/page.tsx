@@ -2,22 +2,76 @@
 
 import React, { useState, useEffect, useRef, Suspense } from 'react';
 import Link from 'next/link';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { getUserAvatarUrl, DiceBearStyle } from '@/lib/avatar';
+import type { IssuedCertificate } from '@/lib/certificates';
+import { certificateUrl, formatIssueDate, formatIssueMonth, linkedInAddUrl } from '@/lib/certificateLinks';
+
+// ── Certificate artwork constants (shared by the on-screen certificate and the PNG export) ──
+const SAMPLE_CREDENTIAL_ID = '7f6675c8f080e4fcef1cde129a97dc0d';
+const SHIELD_PATH = 'M12 2.5 4.5 5.5v6c0 4.6 3.2 8.7 7.5 10 4.3-1.3 7.5-5.4 7.5-10v-6L12 2.5Z';
+const TICK_PATH = 'm8.6 12.2 2.4 2.4 4.6-4.8';
+const SEAL_TEXT = 'SIELABS • CERTIFIED • VERIFIED • ';
+const SEAL_ARC = 2 * Math.PI * 64; // ring circumference in the 200-unit seal box
+// 32-tooth rosette in a 200×200 box: alternating outer (96) and inner (88) radius.
+const SEAL_PTS: [number, number][] = Array.from({ length: 64 }, (_, i) => {
+  const a = (i * Math.PI) / 32 - Math.PI / 2;
+  const r = i % 2 === 0 ? 96 : 88;
+  return [100 + r * Math.cos(a), 100 + r * Math.sin(a)];
+});
+const SEAL_POINTS = SEAL_PTS.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+
+function getCertCopy(course: string) {
+  if (/python/i.test(course) && /machine learning/i.test(course)) {
+    return {
+      lead: 'has successfully completed the four-month, in-person program',
+      scope: '14 modules · Python foundations, OOP, concurrency, SQL, NumPy, Pandas & Matplotlib · Machine Learning & GenAI',
+    };
+  }
+  return { lead: 'has successfully completed the program', scope: '' };
+}
 
 function CertificateContent() {
   const searchParams = useSearchParams();
-  const router = useRouter();
 
-  // Read query params or fallback to SieLabs defaults
-  const initialCourse = searchParams.get('course') || 'Python with Machine Learning';
-  const initialName = searchParams.get('name') || 'Abhishek Bhosale';
-  const initialDate = searchParams.get('date') || 'November 14, 2026';
-  const certId = searchParams.get('id') || 'SIE-ML-84920';
+  // A real certificate is looked up by its Credential ID (?id=…). Without one, the page shows a sample.
+  const credentialParam = searchParams.get('id')?.trim() || '';
+  const isPreview = !credentialParam;
+  const [cert, setCert] = useState<IssuedCertificate | null>(null);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'missing' | 'error'>(isPreview ? 'ready' : 'loading');
 
-  const [courseName, setCourseName] = useState(initialCourse);
-  const [recipientName, setRecipientName] = useState(initialName);
-  const [issueDate, setIssueDate] = useState(initialDate);
+  useEffect(() => {
+    if (isPreview) return;
+    let alive = true;
+    fetch(`/api/certificates?id=${encodeURIComponent(credentialParam)}`)
+      .then(async (res) => {
+        if (!alive) return;
+        if (res.status === 404 || res.status === 400) return setStatus('missing');
+        if (!res.ok) throw new Error(String(res.status));
+        const data = await res.json();
+        if (!alive) return;
+        setCert(data.certificate);
+        setStatus('ready');
+      })
+      .catch(() => alive && setStatus('error'));
+    return () => {
+      alive = false;
+    };
+  }, [credentialParam, isPreview]);
+
+  const shown: IssuedCertificate = cert || {
+    credentialId: SAMPLE_CREDENTIAL_ID,
+    recipientName: 'Your Name',
+    programId: 'python-ml',
+    programName: searchParams.get('course') || 'Python with Machine Learning',
+    issuedAt: '2027-04-30T00:00:00.000Z',
+  };
+  const courseName = shown.programName;
+  const recipientName = shown.recipientName;
+  const certId = shown.credentialId;
+  const issueDate = formatIssueDate(shown.issuedAt);
+  const issueYear = String(new Date(shown.issuedAt).getFullYear());
+  const certCopy = getCertCopy(courseName);
 
   // User auth state for SieLabs nav
   const [userName, setUserName] = useState<string | null>(null);
@@ -30,11 +84,6 @@ function CertificateContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const dropdownRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
-
-  // Modal for editing name
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [tempName, setTempName] = useState(initialName);
-  const [tempCourse, setTempCourse] = useState(initialCourse);
 
   // Toast feedback
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -51,10 +100,6 @@ function CertificateContent() {
         setUserName(u);
         setUserEmail(em || (u.includes('@') ? u : null));
         setIsAdmin(role === 'admin' || u === 'admin' || u === 'admin@sielabs.com' || em === 'admin@sielabs.com');
-        if (!searchParams.get('name')) {
-          setRecipientName(u);
-          setTempName(u);
-        }
       }
       const savedStyle = localStorage.getItem('sie_avatar_style') as DiceBearStyle;
       const savedSeed = localStorage.getItem('sie_avatar_seed');
@@ -94,218 +139,17 @@ function CertificateContent() {
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  const handleCopyLink = () => {
-    if (typeof window !== 'undefined') {
-      navigator.clipboard.writeText(window.location.href);
-      showToast('Link copied to clipboard! Anyone can view and verify this badge.');
-    }
-  };
-
-  const handleSaveName = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (tempName.trim()) {
-      setRecipientName(tempName.trim());
-      setCourseName(tempCourse.trim());
-      setIsEditModalOpen(false);
-
-      const params = new URLSearchParams(window.location.search);
-      params.set('name', tempName.trim());
-      params.set('course', tempCourse.trim());
-      router.replace(`?${params.toString()}`);
-      showToast('Certificate updated successfully!');
-    }
-  };
-
-  // Add to LinkedIn certification
-  const handleAddToLinkedIn = () => {
-    const certUrl = typeof window !== 'undefined' ? window.location.href : 'https://sielabs.org/certificate';
-    const linkedInUrl = `https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${encodeURIComponent(
-      courseName + ' - Course Completion Badge'
-    )}&organizationName=SieLabs&issueYear=2026&issueMonth=11&certUrl=${encodeURIComponent(
-      certUrl
-    )}&certId=${encodeURIComponent(certId)}`;
-    window.open(linkedInUrl, '_blank', 'noopener,noreferrer');
-  };
-
-  // High-resolution Canvas download as PNG
-  const handleDownloadImage = () => {
+  const copyText = async (value: string, message: string) => {
     try {
-      const canvas = document.createElement('canvas');
-      const width = 1560; // 2x resolution
-      const height = 980;
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-
-      // 1. Terracotta Card Background
-      ctx.fillStyle = '#D97757';
-      ctx.beginPath();
-      ctx.roundRect(0, 0, width, height, 48);
-      ctx.fill();
-
-      // 2. Rosette Badge Sticker in Center (Perfect Horizontal & Level Alignment)
-      const cx = width / 2;
-      const cy = height / 2 - 8;
-
-      ctx.save();
-      ctx.translate(cx, cy);
-
-      // Draw Ribbon Tails behind the seal
-      ctx.fillStyle = '#BF5935';
-      // Left tail
-      ctx.beginPath();
-      ctx.moveTo(-60, 200);
-      ctx.lineTo(-115, 335);
-      ctx.lineTo(-75, 305);
-      ctx.lineTo(-30, 328);
-      ctx.lineTo(-30, 200);
-      ctx.closePath();
-      ctx.fill();
-
-      // Right tail
-      ctx.beginPath();
-      ctx.moveTo(30, 200);
-      ctx.lineTo(30, 328);
-      ctx.lineTo(75, 305);
-      ctx.lineTo(115, 335);
-      ctx.lineTo(60, 200);
-      ctx.closePath();
-      ctx.fill();
-
-      // Draw 32-point Rosette Seal
-      const pts: { x: number; y: number }[] = [];
-      const n = 32;
-      for (let i = 0; i < n; i++) {
-        const a = (i * Math.PI) / 16 - Math.PI / 2;
-        const r = i % 2 === 0 ? 305 : 288;
-        pts.push({ x: r * Math.cos(a), y: r * Math.sin(a) });
-      }
-
-      ctx.fillStyle = '#FAF6F0';
-      ctx.beginPath();
-      ctx.moveTo(pts[0].x, pts[0].y);
-      for (let i = 1; i < pts.length; i++) {
-        ctx.lineTo(pts[i].x, pts[i].y);
-      }
-      ctx.closePath();
-      ctx.fill();
-
-      // Inner solid terracotta ring
-      ctx.strokeStyle = '#D97757';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(0, 0, 272, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // Inner dashed gold ring
-      ctx.strokeStyle = '#E5A93C';
-      ctx.lineWidth = 2.5;
-      ctx.setLineDash([8, 6]);
-      ctx.beginPath();
-      ctx.arc(0, 0, 258, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      // Arched curved text: ★ COURSE COMPLETED • SIELABS ★
-      const text = '★ COURSE COMPLETED • SIELABS ★';
-      const arcRadius = 228;
-      const totalAngle = Math.PI * 0.72;
-      const anglePerChar = totalAngle / (text.length - 1);
-      const startAngle = -Math.PI / 2 - totalAngle / 2;
-
-      ctx.fillStyle = '#D97757';
-      ctx.font = 'bold 18px system-ui, -apple-system, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-
-      for (let i = 0; i < text.length; i++) {
-        const charAngle = startAngle + i * anglePerChar;
-        ctx.save();
-        ctx.rotate(charAngle + Math.PI / 2);
-        ctx.fillText(text[i], 0, -arcRadius);
-        ctx.restore();
-      }
-
-      // Course Title
-      ctx.fillStyle = '#141413';
-      ctx.font = '600 48px "DM Serif Display", Georgia, serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(courseName, 0, 20);
-
-      // "PRESENTED TO"
-      ctx.fillStyle = '#78716C';
-      ctx.font = 'bold 16px system-ui, -apple-system, sans-serif';
-      ctx.fillText('PRESENTED TO', 0, 78);
-
-      // Recipient Name
-      ctx.fillStyle = '#141413';
-      ctx.font = 'bold 44px "DM Serif Display", Georgia, serif';
-      ctx.fillText(recipientName, 0, 134);
-
-      ctx.restore(); // restore rotation/translate
-
-      // 8. Bottom Left Brand (SieLabs)
-      ctx.save();
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = '500 32px "DM Serif Display", Georgia, serif';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'bottom';
-      ctx.fillText('SieLabs', 110, height - 55);
-      ctx.restore();
-
-      // 9. Bottom Right Issue Date
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-      ctx.font = '600 22px system-ui, -apple-system, monospace';
-      ctx.textAlign = 'right';
-      ctx.textBaseline = 'bottom';
-      ctx.letterSpacing = '2px';
-      ctx.fillText(`ISSUED ${issueDate.toUpperCase()}`, width - 75, height - 58);
-
-      const finishDownload = () => {
-        const link = document.createElement('a');
-        link.download = `sielabs-certificate-${recipientName.toLowerCase().replace(/\s+/g, '-')}.png`;
-        link.href = canvas.toDataURL('image/png');
-        link.click();
-        showToast('Certificate PNG downloaded successfully!');
-      };
-
-      // 10. Draw SieLabs Logo from favicon.ico onto Canvas
-      const logoImg = new Image();
-      logoImg.crossOrigin = 'anonymous';
-      logoImg.onload = () => {
-        // Draw centered emblem in rosette sticker
-        ctx.save();
-        ctx.translate(cx, cy);
-        const logoSize = 76;
-        ctx.shadowColor = 'rgba(217, 119, 87, 0.35)';
-        ctx.shadowBlur = 18;
-        ctx.shadowOffsetY = 4;
-        ctx.drawImage(logoImg, -logoSize / 2, -100 - logoSize / 2, logoSize, logoSize);
-        ctx.restore();
-
-        // Draw bottom-left brand logo
-        const bottomLogoSize = 44;
-        ctx.save();
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
-        ctx.shadowBlur = 8;
-        ctx.drawImage(logoImg, 56, height - 90, bottomLogoSize, bottomLogoSize);
-        ctx.restore();
-
-        finishDownload();
-      };
-      logoImg.onerror = () => {
-        finishDownload();
-      };
-      logoImg.src = '/favicon.ico';
-      if (logoImg.complete) {
-        logoImg.onload?.(new Event('load'));
-      }
+      await navigator.clipboard.writeText(value);
+      showToast(message);
     } catch {
-      window.print();
+      showToast('Could not copy. Please copy it manually.');
     }
   };
+
+  const handleCopyLink = () => copyText(certificateUrl(certId), 'Certificate link copied.');
+  const handleCopyId = () => copyText(certId, 'Credential ID copied.');
 
   const avatarUrl = getUserAvatarUrl(userName || 'SieLabs', avatarStyle, avatarSeed);
   const initial = (userName?.trim().charAt(0) || 'U').toUpperCase();
@@ -771,430 +615,137 @@ function CertificateContent() {
             </Link>
           </div>
 
-          {/* ── THE OFFICIAL SIELABS CERTIFICATE BADGE CARD ── */}
-          <div
-            ref={cardRef}
-            id="certificateBadgeCard"
-            style={{
-              position: 'relative',
-              width: '100%',
-              aspectRatio: '16 / 10.2',
-              backgroundColor: '#D97757', // Signature Terracotta
-              borderRadius: '24px',
-              boxShadow: '0 24px 60px rgba(217, 119, 87, 0.22), 0 8px 24px rgba(0, 0, 0, 0.08)',
-              overflow: 'hidden',
-              userSelect: 'none',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            {/* Academic Rosette Badge Seal (Upright & Level) */}
-            <div
-              id="completionBadgeSeal"
-              style={{
-                position: 'absolute',
-                left: '50%',
-                top: '48%',
-                transform: 'translate(-50%, -50%)',
-                transformOrigin: 'center center',
-                width: 'min(55%, 380px)',
-                aspectRatio: '1 / 1.08',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                filter: 'drop-shadow(0 14px 32px rgba(0, 0, 0, 0.2))',
-                zIndex: 10,
-              }}
-            >
-              {/* SVG 32-Point Rosette & Hanging Ribbon Tails */}
-              <svg
-                viewBox="0 0 520 540"
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  width: '100%',
-                  height: '100%',
-                  overflow: 'visible',
-                  pointerEvents: 'none',
-                }}
-              >
-                {/* Ribbon Tails behind Rosette */}
-                <g filter="drop-shadow(0 4px 10px rgba(0, 0, 0, 0.15))">
-                  {/* Left Ribbon Tail */}
-                  <polygon
-                    points="218,390 178,485 208,460 238,480 238,390"
-                    fill="#BF5935"
-                    stroke="#A84A2C"
-                    strokeWidth="1.5"
-                  />
-                  {/* Right Ribbon Tail */}
-                  <polygon
-                    points="282,390 282,480 312,460 342,485 302,390"
-                    fill="#BF5935"
-                    stroke="#A84A2C"
-                    strokeWidth="1.5"
-                  />
-                </g>
-
-                {/* 32-Point Scalloped Rosette Seal Body */}
-                <polygon
-                  points="260.0,32.0 297.5,47.7 338.1,47.5 366.7,76.4 404.2,91.8 419.6,129.3 448.5,157.9 448.3,198.5 464.0,236.0 448.3,273.5 448.5,314.1 419.6,342.7 404.2,380.2 366.7,395.6 338.1,424.5 297.5,424.3 260.0,440.0 222.5,424.3 181.9,424.5 153.3,395.6 115.8,380.2 100.4,342.7 71.5,314.1 71.7,273.5 56.0,236.0 71.7,198.5 71.5,157.9 100.4,129.3 115.8,91.8 153.3,76.4 181.9,47.5 222.5,47.7"
-                  fill="#FAF6F0"
-                  stroke="#E8DFD3"
-                  strokeWidth="2"
-                  filter="drop-shadow(0 4px 12px rgba(0, 0, 0, 0.08))"
-                />
-
-                {/* Inner Solid Terracotta Ring */}
-                <circle
-                  cx="260"
-                  cy="236"
-                  r="182"
-                  fill="none"
-                  stroke="#D97757"
-                  strokeWidth="2.5"
-                />
-
-                {/* Inner Dashed Gold Ring */}
-                <circle
-                  cx="260"
-                  cy="236"
-                  r="172"
-                  fill="none"
-                  stroke="#E5A93C"
-                  strokeWidth="1.5"
-                  strokeDasharray="4 3"
-                />
-
-                {/* Curved Text Arc across the Upper Perimeter */}
-                <path
-                  id="rosetteTextArc"
-                  d="M 108,236 A 152,152 0 0,1 412,236"
-                  fill="none"
-                />
-
-                <text style={{ userSelect: 'none' }}>
-                  <textPath
-                    href="#rosetteTextArc"
-                    startOffset="50%"
-                    textAnchor="middle"
-                    fill="#D97757"
-                    fontSize="11.5"
-                    fontWeight="700"
-                    letterSpacing="2.8px"
-                    fontFamily="system-ui, -apple-system, sans-serif"
-                  >
-                    ★ COURSE COMPLETED • SIELABS ★
-                  </textPath>
-                </text>
-              </svg>
-
-              {/* Rosette Center Content: Logo + Verified Pill + Course Title + Presented to + Recipient */}
-              <div
-                style={{
-                  position: 'relative',
-                  zIndex: 2,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  textAlign: 'center',
-                  padding: '16px 24px',
-                  maxWidth: '78%',
-                  marginTop: '-16px',
-                }}
-              >
-                {/* SieLabs Logo from favicon.ico - Guaranteed vertical clearance from arc */}
-                <div
-                  style={{
-                    marginBottom: '8px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    width: '42px',
-                    height: '42px',
-                    borderRadius: '10px',
-                    overflow: 'hidden',
-                    boxShadow: '0 4px 12px rgba(217, 119, 87, 0.25), 0 1px 3px rgba(0, 0, 0, 0.08)',
-                    backgroundColor: '#FFFFFF',
-                    padding: '2px',
-                  }}
-                >
-                  <img
-                    src="/favicon.ico"
-                    alt="SieLabs Logo"
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      objectFit: 'contain',
-                      borderRadius: '8px',
-                      display: 'block',
-                    }}
-                  />
-                </div>
-
-                {/* Verified Achievement Badge Chip */}
-                <div
-                  style={{
-                    backgroundColor: 'rgba(217, 119, 87, 0.1)',
-                    border: '1px solid rgba(217, 119, 87, 0.3)',
-                    color: '#D97757',
-                    fontSize: '9.5px',
-                    fontWeight: 700,
-                    letterSpacing: '1px',
-                    padding: '2px 8px',
-                    borderRadius: '9999px',
-                    textTransform: 'uppercase',
-                    marginBottom: '4px',
-                  }}
-                >
-                  Verified Achievement
-                </div>
-
-                {/* Course Name */}
-                <h1
-                  style={{
-                    fontFamily: 'var(--font-serif, "DM Serif Display", Georgia, serif)',
-                    fontSize: 'clamp(17px, 2.3vw, 24px)',
-                    fontWeight: 600,
-                    color: '#141413',
-                    margin: '0 0 4px 0',
-                    lineHeight: 1.15,
-                    letterSpacing: '-0.01em',
-                  }}
-                >
-                  {courseName}
-                </h1>
-
-                {/* "Presented to" */}
-                <p
-                  style={{
-                    fontSize: '10px',
-                    color: '#78716C',
-                    margin: '0 0 3px 0',
-                    fontWeight: 600,
-                    textTransform: 'uppercase',
-                    letterSpacing: '1.8px',
-                  }}
-                >
-                  Presented to
-                </p>
-
-                {/* Recipient Name */}
-                <h2
-                  style={{
-                    fontFamily: 'var(--font-serif, "DM Serif Display", Georgia, serif)',
-                    fontSize: 'clamp(16px, 2.2vw, 22px)',
-                    fontWeight: 700,
-                    color: '#141413',
-                    margin: 0,
-                    lineHeight: 1.2,
-                  }}
-                >
-                  {recipientName}
-                </h2>
-              </div>
-            </div>
-
-            {/* Bottom-Left: SieLabs Brand */}
-            <div
-              style={{
-                position: 'absolute',
-                bottom: '22px',
-                left: '26px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '10px',
-                color: '#FFFFFF',
-                zIndex: 12,
-              }}
-            >
-              <img
-                src="/favicon.ico"
-                alt="SieLabs Logo"
-                style={{
-                  width: '26px',
-                  height: '26px',
-                  objectFit: 'contain',
-                  borderRadius: '6px',
-                  display: 'block',
-                  boxShadow: '0 2px 8px rgba(0, 0, 0, 0.25)',
-                }}
-              />
-              <span
-                style={{
-                  fontFamily: 'var(--font-serif, Georgia, serif)',
-                  fontSize: 'clamp(14px, 1.8vw, 17px)',
-                  fontWeight: 500,
-                  color: '#FFFFFF',
-                  letterSpacing: '0.01em',
-                }}
-              >
-                SieLabs
+          {/* ── CERTIFICATE (same design as the course page sample) ── */}
+          {status === 'loading' && (
+            <div className="cv-state" role="status">Loading certificate…</div>
+          )}
+          {(status === 'missing' || status === 'error') && (
+            <div className="cv-state">
+              <b>{status === 'missing' ? 'Certificate not found' : 'Could not load this certificate'}</b>
+              <span>
+                {status === 'missing'
+                  ? 'No SieLabs certificate matches this Credential ID. Check the link and try again.'
+                  : 'Please refresh the page in a moment.'}
               </span>
             </div>
-
-            {/* Bottom-Right: Issue Date */}
+          )}
+          {status === 'ready' && (
+          <div className="cv-stage">
             <div
-              style={{
-                position: 'absolute',
-                bottom: '24px',
-                right: '26px',
-                color: 'rgba(255, 255, 255, 0.88)',
-                fontSize: 'clamp(9px, 1.2vw, 11.5px)',
-                fontWeight: 600,
-                letterSpacing: '0.08em',
-                textTransform: 'uppercase',
-                fontFamily: 'system-ui, -apple-system, monospace',
-                zIndex: 12,
-              }}
+              ref={cardRef}
+              id="certificateBadgeCard"
+              className="cv"
+              role="img"
+              aria-label={`Certificate of Completion: ${courseName}, awarded to ${recipientName}`}
             >
-              ISSUED {issueDate.toUpperCase()}
+              <div className="cv-frame">
+                {isPreview && <span className="cv-watermark" aria-hidden="true">Sample</span>}
+                <div className="cv-top">
+                  <div className="cv-brand">
+                    <img src="/favicon.ico" alt="" />
+                    <span>SieLabs</span>
+                  </div>
+                  <div className="cv-no">
+                    Credential ID<b>{certId}</b>
+                  </div>
+                </div>
+
+                <div className="cv-main">
+                  <p className="cv-kicker">Certificate of Completion</p>
+                  <p className="cv-small">This is to certify that</p>
+                  <p className="cv-name">{recipientName}</p>
+                  <p className="cv-small">{certCopy.lead}</p>
+                  <p className="cv-course">{courseName}</p>
+                  {certCopy.scope && <p className="cv-scope">{certCopy.scope}</p>}
+                </div>
+
+                <div className="cv-bottom">
+                  <div className="cv-verified">
+                    <svg className="cv-shield" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d={SHIELD_PATH} />
+                      <path d={TICK_PATH} className="tick" />
+                    </svg>
+                    <div>
+                      <b>Digitally Verified</b>
+                      <span>by SieLabs</span>
+                      <small>Verify with Credential ID at sielabs.org</small>
+                    </div>
+                  </div>
+
+                  <div className="cv-seal" aria-hidden="true">
+                    <svg viewBox="0 0 200 200">
+                      <defs>
+                        <path id="cvSealArc" d="M 100,100 m -64,0 a 64,64 0 1,1 128,0 a 64,64 0 1,1 -128,0" />
+                      </defs>
+                      <polygon points={SEAL_POINTS} className="cv-seal-body" />
+                      <circle cx="100" cy="100" r="80" className="cv-seal-ring" />
+                      <circle cx="100" cy="100" r="50" className="cv-seal-ring thin" />
+                      <text className="cv-seal-text">
+                        <textPath href="#cvSealArc" startOffset="0" textLength={SEAL_ARC - 2} lengthAdjust="spacing">{SEAL_TEXT}</textPath>
+                      </text>
+                      <text x="100" y="96" textAnchor="middle" className="cv-seal-mark">SL</text>
+                      <text x="100" y="116" textAnchor="middle" className="cv-seal-year">{issueYear}</text>
+                    </svg>
+                  </div>
+
+                  <div className="cv-sign">
+                    <span className="cv-date">{issueDate}</span>
+                    <span className="cv-line" />
+                    <b>Date of Issue</b>
+                    <small>Pune, India</small>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* ── ACTION BUTTONS IN SIELABS PALETTE ── */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '12px',
-              marginTop: '28px',
-              flexWrap: 'wrap',
-            }}
-          >
-            {/* Edit Name */}
-            <button
-              type="button"
-              onClick={() => {
-                setTempName(recipientName);
-                setTempCourse(courseName);
-                setIsEditModalOpen(true);
-              }}
-              style={{
-                backgroundColor: '#FFFFFF',
-                color: '#141413',
-                border: '1px solid #E5E3DC',
-                padding: '10px 20px',
-                borderRadius: '8px',
-                fontSize: '13.5px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-                boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = '#F3F1EC';
-                e.currentTarget.style.borderColor = '#DCD7CC';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = '#FFFFFF';
-                e.currentTarget.style.borderColor = '#E5E3DC';
-              }}
-            >
-              Edit name
-            </button>
+          )}
 
-            {/* Download PDF / Image */}
-            <button
-              type="button"
-              onClick={handleDownloadImage}
-              style={{
-                backgroundColor: '#FFFFFF',
-                color: '#141413',
-                border: '1px solid #E5E3DC',
-                padding: '10px 20px',
-                borderRadius: '8px',
-                fontSize: '13.5px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                transition: 'all 0.15s ease',
-                boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = '#F3F1EC';
-                e.currentTarget.style.borderColor = '#DCD7CC';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = '#FFFFFF';
-                e.currentTarget.style.borderColor = '#E5E3DC';
-              }}
-              title="Download High-Res Badge Image & Print PDF"
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="7 10 12 15 17 10" />
-                <line x1="12" y1="15" x2="12" y2="3" />
-              </svg>
-              <span>Download PDF</span>
-            </button>
+          {/* ── CREDENTIAL DETAILS (like a LinkedIn licence & certification entry) ── */}
+          {status === 'ready' && !isPreview && (
+            <>
+              <section className="cv-cred" aria-label="Credential details">
+                <img src="/favicon.ico" alt="" className="cv-cred-logo" />
+                <div className="cv-cred-body">
+                  <h2>{courseName}</h2>
+                  <p className="cv-cred-org">SieLabs</p>
+                  <p className="cv-cred-meta">Issued {formatIssueMonth(shown.issuedAt)}</p>
+                  <p className="cv-cred-meta cv-cred-id">
+                    <span>Credential ID {certId}</span>
+                    <button type="button" className="cv-icon-btn" onClick={handleCopyId} aria-label="Copy Credential ID" title="Copy Credential ID">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
+                    </button>
+                  </p>
+                  <div className="cv-cred-actions">
+                    <button type="button" className="cv-btn" onClick={handleCopyLink}>
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>
+                      Copy link
+                    </button>
+                    <a className="cv-btn is-primary" href={linkedInAddUrl(shown)} target="_blank" rel="noreferrer">
+                      Add to LinkedIn
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
+                    </a>
+                  </div>
+                </div>
+              </section>
+              <p className="cv-note">Anyone with this link can view this certificate and verify it with its Credential ID.</p>
+            </>
+          )}
 
-            {/* Add to LinkedIn */}
-            <button
-              type="button"
-              onClick={handleAddToLinkedIn}
-              style={{
-                backgroundColor: '#D97757', // SieLabs signature accent
-                color: '#FFFFFF',
-                border: '1px solid #D97757',
-                padding: '10px 20px',
-                borderRadius: '8px',
-                fontSize: '13.5px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                transition: 'all 0.15s ease',
-                boxShadow: '0 4px 14px rgba(217, 119, 87, 0.3)',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = '#C96442';
-                e.currentTarget.style.transform = 'translateY(-1px)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = '#D97757';
-                e.currentTarget.style.transform = 'translateY(0)';
-              }}
-            >
-              <span>Add to LinkedIn</span>
-              <span style={{ fontSize: '14px', lineHeight: 1 }}>↗</span>
-            </button>
-          </div>
-
-          {/* ── VERIFICATION / SHARE NOTICE ── */}
-          <div
-            style={{
-              textAlign: 'center',
-              marginTop: '22px',
-              fontSize: '13px',
-              color: '#6E6D68',
-              lineHeight: 1.5,
-            }}
-          >
-            <span>Anyone with the link can see this badge, including your name, and confirm it's yours. </span>
-            <button
-              type="button"
-              onClick={handleCopyLink}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: '#D97757',
-                textDecoration: 'underline',
-                cursor: 'pointer',
-                fontWeight: 600,
-                fontSize: '13px',
-                padding: 0,
-              }}
-            >
-              Copy link
-            </button>
-          </div>
+          {isPreview && (
+            <section className="cv-cred is-preview" aria-label="About this sample">
+              <div className="cv-cred-body">
+                <h2>This is a sample certificate</h2>
+                <p className="cv-cred-text">
+                  When you finish every module of a program, your certificate is issued automatically with your name,
+                  issue date and a unique Credential ID. You&apos;ll find it on your profile, ready to copy, share and add to LinkedIn.
+                </p>
+                <div className="cv-cred-actions">
+                  <Link href="/profile" className="cv-btn">Go to my profile</Link>
+                </div>
+              </div>
+            </section>
+          )}
         </div>
       </main>
 
@@ -1314,146 +865,6 @@ function CertificateContent() {
         </div>
       </footer>
 
-      {/* ── EDIT NAME MODAL (SIELABS LIGHT THEME) ── */}
-      {isEditModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="edit-name-title"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(20, 20, 19, 0.45)',
-            backdropFilter: 'blur(5px)',
-            zIndex: 99999,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '20px',
-          }}
-          onClick={() => setIsEditModalOpen(false)}
-        >
-          <div
-            style={{
-              backgroundColor: '#FFFFFF',
-              border: '1px solid #E5E3DC',
-              borderRadius: '20px',
-              padding: '28px',
-              width: '100%',
-              maxWidth: '440px',
-              boxShadow: '0 20px 50px rgba(0, 0, 0, 0.15)',
-              position: 'relative',
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3
-              id="edit-name-title"
-              style={{
-                fontSize: '19px',
-                fontWeight: 600,
-                color: '#141413',
-                margin: '0 0 6px',
-                fontFamily: 'var(--font-serif, "DM Serif Display", Georgia, serif)',
-              }}
-            >
-              Update Certificate Details
-            </h3>
-            <p style={{ fontSize: '13px', color: '#6E6D68', margin: '0 0 20px', lineHeight: 1.4 }}>
-              Customize your recipient name or course title as you want it to appear on your official certificate badge.
-            </p>
-
-            <form onSubmit={handleSaveName}>
-              <div style={{ marginBottom: '16px' }}>
-                <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: '#141413', marginBottom: '6px' }}>
-                  Full Name
-                </label>
-                <input
-                  type="text"
-                  value={tempName}
-                  onChange={(e) => setTempName(e.target.value)}
-                  placeholder="e.g. Abhishek Bhosale"
-                  required
-                  style={{
-                    width: '100%',
-                    padding: '10px 14px',
-                    borderRadius: '10px',
-                    border: '1px solid #E5E3DC',
-                    backgroundColor: '#F3F1EC',
-                    color: '#141413',
-                    fontSize: '14px',
-                    outline: 'none',
-                    boxSizing: 'border-box',
-                  }}
-                  onFocus={(e) => (e.target.style.borderColor = '#D97757')}
-                  onBlur={(e) => (e.target.style.borderColor = '#E5E3DC')}
-                />
-              </div>
-
-              <div style={{ marginBottom: '24px' }}>
-                <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: '#141413', marginBottom: '6px' }}>
-                  Course / Program Title
-                </label>
-                <input
-                  type="text"
-                  value={tempCourse}
-                  onChange={(e) => setTempCourse(e.target.value)}
-                  placeholder="e.g. Python with Machine Learning"
-                  required
-                  style={{
-                    width: '100%',
-                    padding: '10px 14px',
-                    borderRadius: '10px',
-                    border: '1px solid #E5E3DC',
-                    backgroundColor: '#F3F1EC',
-                    color: '#141413',
-                    fontSize: '14px',
-                    outline: 'none',
-                    boxSizing: 'border-box',
-                  }}
-                  onFocus={(e) => (e.target.style.borderColor = '#D97757')}
-                  onBlur={(e) => (e.target.style.borderColor = '#E5E3DC')}
-                />
-              </div>
-
-              <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
-                <button
-                  type="button"
-                  onClick={() => setIsEditModalOpen(false)}
-                  style={{
-                    padding: '9px 18px',
-                    borderRadius: '8px',
-                    border: '1px solid #E5E3DC',
-                    backgroundColor: 'transparent',
-                    color: '#6E6D68',
-                    fontSize: '13px',
-                    fontWeight: 500,
-                    cursor: 'pointer',
-                  }}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  style={{
-                    padding: '9px 20px',
-                    borderRadius: '8px',
-                    border: 'none',
-                    backgroundColor: '#D97757',
-                    color: '#FFFFFF',
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    boxShadow: '0 2px 8px rgba(217, 119, 87, 0.25)',
-                  }}
-                >
-                  Save Changes
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
       {/* ── TOAST NOTIFICATION ── */}
       {toastMessage && (
         <div
@@ -1485,6 +896,175 @@ function CertificateContent() {
 
       {/* ── CSS PRINT RULES FOR PDF EXPORT ── */}
       <style jsx global>{`
+        .cv-watermark {
+          position: absolute;
+          left: 50%;
+          top: 50%;
+          transform: translate(-50%, -50%) rotate(-18deg);
+          font-family: var(--font-serif);
+          font-size: 15cqw;
+          letter-spacing: 0.06em;
+          text-transform: uppercase;
+          color: rgba(154, 123, 26, 0.06);
+          pointer-events: none;
+          white-space: nowrap;
+        }
+        .cv-state {
+          aspect-ratio: 1.414 / 1;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+          padding: 24px;
+          text-align: center;
+          border: 1px dashed #DCD7CC;
+          border-radius: 8px;
+          background: #FFFFFF;
+          color: #6E6D68;
+          font-size: 14px;
+        }
+        .cv-state b { font-family: var(--font-serif); font-weight: 400; font-size: 24px; color: #141413; }
+        .cv-cred {
+          display: flex;
+          gap: 16px;
+          margin-top: 28px;
+          padding: 22px 24px;
+          background: #FFFFFF;
+          border: 1px solid #E8E5DD;
+          border-radius: 12px;
+        }
+        .cv-cred-logo { width: 52px; height: 52px; border-radius: 10px; flex-shrink: 0; }
+        .cv-cred-body { min-width: 0; flex: 1; }
+        .cv-cred h2 { margin: 0 0 2px; font-family: var(--font-sans); font-size: 17px; font-weight: 600; color: #141413; }
+        .cv-cred-org { margin: 0 0 4px; font-size: 14.5px; color: #141413; }
+        .cv-cred-meta { margin: 0; font-size: 14px; color: #6E6D68; line-height: 1.6; }
+        .cv-cred-id { display: flex; align-items: center; gap: 4px; }
+        .cv-cred-id span { min-width: 0; }
+        @media (max-width: 520px) { .cv-cred { padding: 18px; gap: 12px; } .cv-cred-logo { width: 40px; height: 40px; } }
+        .cv-cred-id span { overflow-wrap: anywhere; }
+        .cv-cred-text { margin: 4px 0 0; font-size: 14px; line-height: 1.6; color: #6E6D68; }
+        .cv-icon-btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 28px;
+          height: 28px;
+          border: 0;
+          border-radius: 6px;
+          background: transparent;
+          color: #6E6D68;
+          cursor: pointer;
+        }
+        .cv-icon-btn:hover { background: #F3F1EC; color: #141413; }
+        .cv-cred-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+        .cv-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 9px 16px;
+          border: 1px solid #DCD7CC;
+          border-radius: 8px;
+          background: #FFFFFF;
+          color: #141413;
+          font: inherit;
+          font-size: 13.5px;
+          font-weight: 600;
+          text-decoration: none;
+          cursor: pointer;
+          transition: background 0.15s, border-color 0.15s;
+        }
+        .cv-btn:hover { background: #F3F1EC; border-color: #C9C3B5; }
+        .cv-btn.is-primary { background: var(--gold, #D97757); border-color: var(--gold, #D97757); color: #FFFFFF; }
+        .cv-btn.is-primary:hover { background: var(--gold-light, #C96442); border-color: var(--gold-light, #C96442); }
+        .cv-btn:focus-visible, .cv-icon-btn:focus-visible { outline: 2px solid #9A7B1A; outline-offset: 2px; }
+        .cv-note { margin: 14px 0 0; text-align: center; font-size: 13px; color: #6E6D68; }
+        .cv-cred.is-preview { background: #F7F5F0; border-style: dashed; }
+
+        /* ── Certificate artwork: sizes scale with the certificate's width (cqw) ── */
+        .cv-stage { container-type: inline-size; }
+        .cv {
+          position: relative;
+          aspect-ratio: 1.414 / 1;
+          padding: 2.2cqw;
+          background:
+            radial-gradient(ellipse at 50% 0%, rgba(154, 123, 26, 0.07), transparent 60%),
+            radial-gradient(circle at 1px 1px, rgba(154, 123, 26, 0.07) 1px, transparent 0) 0 0 / 14px 14px,
+            #FFFDF7;
+          border-radius: 6px;
+          box-shadow:
+            0 1px 2px rgba(0, 0, 0, 0.05),
+            0 30px 60px -30px rgba(70, 50, 10, 0.35),
+            0 12px 24px -16px rgba(70, 50, 10, 0.18);
+          color: #2A2416;
+          font-family: var(--font-sans);
+          user-select: none;
+        }
+        .cv p { margin: 0; }
+        .cv-frame {
+          position: relative;
+          height: 100%;
+          box-sizing: border-box;
+          display: flex;
+          flex-direction: column;
+          padding: 3.2cqw 4.4cqw 3cqw;
+          border: 0.35cqw solid #9A7B1A;
+          outline: 1px solid rgba(154, 123, 26, 0.45);
+          outline-offset: -0.9cqw;
+          overflow: hidden;
+        }
+        .cv-top { display: flex; align-items: center; justify-content: space-between; }
+        .cv-brand { display: flex; align-items: center; gap: 1cqw; font-family: var(--font-serif); font-size: 2.3cqw; color: #1A1A1A; }
+        .cv-brand img { width: 3cqw; height: 3cqw; border-radius: 0.5cqw; display: block; }
+        .cv-no { font-size: 1.15cqw; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(42, 36, 22, 0.55); text-align: right; }
+        .cv-no b {
+          display: block;
+          margin-top: 0.2cqw;
+          font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+          font-size: 1.1cqw;
+          font-weight: 500;
+          letter-spacing: 0.02em;
+          text-transform: none;
+          color: #2A2416;
+        }
+        .cv-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+        .cv-kicker { font-size: 1.45cqw; font-weight: 600; letter-spacing: 0.32em; text-transform: uppercase; color: #9A7B1A; margin-bottom: 1.8cqw !important; }
+        .cv-small { font-size: 1.45cqw; color: rgba(42, 36, 22, 0.65); }
+        .cv-name {
+          font-family: var(--font-serif);
+          font-style: italic;
+          font-size: 6.2cqw;
+          line-height: 1.15;
+          color: #1A1A1A;
+          margin: 0.6cqw 0 1cqw !important;
+          padding: 0 4cqw 0.6cqw;
+          border-bottom: 1px solid rgba(154, 123, 26, 0.45);
+          overflow-wrap: anywhere;
+        }
+        .cv-course { font-family: var(--font-serif); font-size: 3.4cqw; line-height: 1.2; color: #1A1A1A; margin: 0.8cqw 0 1cqw !important; }
+        .cv-scope { max-width: 78%; font-size: 1.2cqw; line-height: 1.5; color: rgba(42, 36, 22, 0.55); }
+        .cv-bottom { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 4cqw; }
+        .cv-verified { display: flex; align-items: center; gap: 1.2cqw; justify-self: start; }
+        .cv-shield { width: 4cqw; height: 4cqw; flex-shrink: 0; }
+        .cv-shield path { fill: #9A7B1A; }
+        .cv-shield .tick { fill: none; stroke: #FFF6DC; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .cv-verified b { display: block; font-size: 1.45cqw; font-weight: 600; letter-spacing: 0.04em; color: #2A2416; line-height: 1.3; }
+        .cv-verified span { display: block; font-family: var(--font-serif); font-size: 1.5cqw; color: #9A7B1A; line-height: 1.3; }
+        .cv-verified small { display: block; margin-top: 0.3cqw; font-size: 1cqw; color: rgba(42, 36, 22, 0.55); }
+        .cv-seal { width: 12.5cqw; margin-bottom: -0.6cqw; filter: drop-shadow(0 0.6cqw 1cqw rgba(110, 80, 10, 0.25)); }
+        .cv-seal svg { display: block; width: 100%; height: auto; overflow: visible; }
+        .cv-seal-body { fill: #9A7B1A; }
+        .cv-seal-ring { fill: none; stroke: rgba(255, 248, 225, 0.75); stroke-width: 1.5; }
+        .cv-seal-ring.thin { stroke-width: 1; stroke-dasharray: 3 3; }
+        .cv-seal-text { fill: #FFF6DC; font-size: 11.5px; font-weight: 600; letter-spacing: 2.4px; font-family: var(--font-sans); }
+        .cv-seal-mark { fill: #FFF6DC; font-family: var(--font-serif); font-size: 30px; }
+        .cv-seal-year { fill: rgba(255, 246, 220, 0.85); font-size: 11px; font-weight: 600; letter-spacing: 2px; font-family: var(--font-sans); }
+        .cv-sign { display: flex; flex-direction: column; align-items: flex-end; text-align: right; font-size: 1.25cqw; }
+        .cv-date { font-family: var(--font-serif); font-size: 2cqw; line-height: 1.7; color: #1A1A1A; }
+        .cv-line { display: block; width: 100%; max-width: 20cqw; height: 1px; background: rgba(42, 36, 22, 0.35); margin: 0.4cqw 0 0.8cqw; }
+        .cv-sign b { font-weight: 600; color: #2A2416; }
+        .cv-sign small { font-size: 1.1cqw; color: rgba(42, 36, 22, 0.55); }
+
         @media print {
           body * {
             visibility: hidden !important;
@@ -1497,8 +1077,7 @@ function CertificateContent() {
             left: 50% !important;
             top: 50% !important;
             transform: translate(-50%, -50%) !important;
-            width: 90vw !important;
-            max-width: 900px !important;
+            width: min(820px, calc(100vw - 40px)) !important;
             box-shadow: none !important;
             margin: 0 !important;
             -webkit-print-color-adjust: exact !important;

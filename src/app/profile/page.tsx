@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getUserAvatarUrl, DICEBEAR_STYLES, DiceBearStyle, getRandomAvatarSeed } from "@/lib/avatar";
+import { formatIssueMonth, linkedInAddUrl } from "@/lib/certificateLinks";
 
 interface UserProfileData {
   name: string;
@@ -274,7 +275,18 @@ export default function ProfilePage() {
     enrolledPrograms: ["Python with Machine Learning", "Open Source Mindset"],
   });
 
-  const [activeTab, setActiveTab] = useState<"details" | "programs">("details");
+  const [activeTab, setActiveTab] = useState<"details" | "programs">("programs");
+  const [copiedCredential, setCopiedCredential] = useState<string | null>(null);
+
+  const copyCredentialId = async (id: string) => {
+    try {
+      await navigator.clipboard.writeText(id);
+      setCopiedCredential(id);
+      setTimeout(() => setCopiedCredential((cur) => (cur === id ? null : cur)), 2000);
+    } catch {
+      // Clipboard blocked: the ID stays visible to copy by hand.
+    }
+  };
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [justSaved, setJustSaved] = useState(false);
@@ -492,6 +504,15 @@ export default function ProfilePage() {
 
   const initial = (userName?.trim().charAt(0) || "U").toUpperCase();
 
+  const learningStats = {
+    programs: enrolledProgramsProgress.length,
+    modulesDone: enrolledProgramsProgress.reduce((s: number, p: { completedCount?: number }) => s + (p.completedCount || 0), 0),
+    certificates: enrolledProgramsProgress.filter((p: { percentage?: number }) => p.percentage === 100).length,
+  };
+  const continueProg = enrolledProgramsProgress.find((p: { percentage?: number }) => (p.percentage || 0) < 100);
+  const continueModuleIdx = continueProg ? (continueProg.modules || []).findIndex((m: { isCompleted: boolean }) => !m.isCompleted) : -1;
+  const continueModule = continueProg && continueModuleIdx >= 0 ? continueProg.modules[continueModuleIdx] : null;
+
   return (
     <div style={{ minHeight: "100vh", backgroundColor: "#FAFAF8", color: "#1A1A1A", overflowX: "hidden" }}>
       {/* ── PROFILE ANIMATION KEYFRAMES ── */}
@@ -565,347 +586,1021 @@ export default function ProfilePage() {
           }
         }
 
-        /* ── Profile Responsive Styles ── */
+        /* ── Profile page ── */
         .profile-main {
-          max-width: 1160px;
+          max-width: 1120px;
           margin: 0 auto;
-          padding: 40px 28px 80px;
+          padding: 36px 28px 80px;
           box-sizing: border-box;
+          color: #141413;
         }
 
+        .sr-only {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          padding: 0;
+          margin: -1px;
+          overflow: hidden;
+          clip: rect(0, 0, 0, 0);
+          white-space: nowrap;
+          border: 0;
+        }
+
+        /* Summary card */
         .profile-summary-card {
-          background-color: #FFFFFF;
-          border-radius: 24px;
-          padding: 32px;
-          border: 1px solid rgba(0, 0, 0, 0.08);
-          box-shadow: 0 6px 24px rgba(0, 0, 0, 0.03);
+          background: #FFFFFF;
+          border: 1px solid #E8E5DD;
+          border-radius: 18px;
+          padding: 28px 32px;
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 28px;
-          position: relative;
-          overflow: hidden;
-          margin-bottom: 32px;
+          gap: 24px;
+          margin-bottom: 28px;
+          box-shadow: 0 1px 2px rgba(20, 20, 19, 0.04);
         }
 
         .profile-summary-main {
           display: flex;
           align-items: center;
-          gap: 24px;
+          gap: 22px;
           flex: 1;
           min-width: 0;
         }
 
-        .profile-avatar-wrap {
-          position: relative;
-          flex-shrink: 0;
-        }
+        .profile-avatar-wrap { position: relative; flex-shrink: 0; }
 
         .profile-avatar {
-          width: 82px;
-          height: 82px;
+          position: relative;
+          width: 84px;
+          height: 84px;
+          padding: 0;
+          border: 0;
           border-radius: 16px;
-          background: linear-gradient(135deg, rgba(154, 123, 26, 0.18), rgba(154, 123, 26, 0.06));
-          border: 2.5px solid #9A7B1A;
+          background: #F3EFE4;
+          cursor: pointer;
+          overflow: visible;
+          box-shadow: 0 0 0 1px #E8E5DD;
+          transition: box-shadow 0.2s;
+        }
+
+        .profile-avatar:hover,
+        .profile-avatar:focus-visible {
+          box-shadow: 0 0 0 2px #9A7B1A;
+          outline: none;
+        }
+
+        .profile-avatar img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          display: block;
+          border-radius: 16px;
+        }
+
+        .profile-avatar-fallback {
+          display: none;
+          width: 100%;
+          height: 100%;
+          align-items: center;
+          justify-content: center;
+          font-family: var(--font-serif);
+          font-size: 34px;
           color: #9A7B1A;
+        }
+
+        .profile-avatar-edit {
+          position: absolute;
+          right: -6px;
+          bottom: -6px;
+          width: 26px;
+          height: 26px;
+          border-radius: 8px;
+          background: #141413;
+          color: #FFFFFF;
+          border: 2px solid #FFFFFF;
           display: flex;
           align-items: center;
           justify-content: center;
-          font-size: 32px;
-          font-weight: 700;
-          box-shadow: 0 6px 20px rgba(154, 123, 26, 0.15);
         }
 
-        .profile-status-dot {
-          position: absolute;
-          bottom: -2px;
-          right: -2px;
-          width: 15px;
-          height: 15px;
-          border-radius: 50%;
-          background-color: #10B981;
-          border: 2.5px solid #FFFFFF;
-        }
-
-        .profile-bio {
-          min-width: 0;
-          flex: 1;
-        }
+        .profile-bio { min-width: 0; flex: 1; }
 
         .profile-name {
-          font-size: 24px;
-          font-weight: 700;
-          margin: 0 0 6px;
-          letter-spacing: -0.02em;
-          color: #1A1A1A;
+          font-family: var(--font-serif);
+          font-size: 30px;
+          font-weight: 400;
+          line-height: 1.15;
+          letter-spacing: -0.015em;
+          margin: 0 0 8px;
+          color: #141413;
           word-break: break-word;
         }
 
-        .profile-details-line {
-          margin: 0;
-          font-size: 14px;
-          color: rgba(26, 26, 26, 0.65);
+        .profile-meta {
           display: flex;
-          align-items: center;
-          gap: 8px;
           flex-wrap: wrap;
-          word-break: break-word;
+          gap: 6px 18px;
+          margin-bottom: 10px;
         }
+
+        .profile-meta-item {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          font-size: 14px;
+          font-weight: 500;
+          color: #6E6D68;
+          word-break: break-all;
+        }
+
+        .profile-meta-item svg { color: #9C9A92; flex-shrink: 0; }
+
+        .profile-link-btn {
+          padding: 0;
+          border: 0;
+          background: none;
+          font: inherit;
+          font-size: 13px;
+          font-weight: 600;
+          color: #9A7B1A;
+          cursor: pointer;
+          text-decoration: underline;
+          text-decoration-color: rgba(154, 123, 26, 0.35);
+          text-underline-offset: 4px;
+        }
+
+        .profile-link-btn span { margin-left: 4px; font-weight: 500; color: #9C9A92; text-decoration: none; }
+        .profile-link-btn:hover { text-decoration-color: currentColor; }
 
         .profile-actions-col {
           display: flex;
-          flex-direction: column;
-          align-items: flex-end;
-          gap: 10px;
+          align-items: center;
           flex-shrink: 0;
+          align-self: flex-start;
         }
 
         .profile-logout-btn {
           display: inline-flex;
           align-items: center;
           gap: 8px;
-          background-color: transparent;
-          color: #DC2626;
-          border: 1px solid rgba(220, 38, 38, 0.25);
-          padding: 8px 16px;
-          border-radius: 10px;
-          fontSize: 13px;
+          padding: 8px 14px;
+          border: 1px solid #E2DFD7;
+          border-radius: 8px;
+          background: #FFFFFF;
+          color: #6E6D68;
+          font: inherit;
+          font-size: 13px;
           font-weight: 600;
           cursor: pointer;
-          transition: all 0.15s ease;
           white-space: nowrap;
-          font-family: inherit;
+          transition: color 0.15s, border-color 0.15s, background 0.15s;
         }
 
         .profile-logout-btn:hover {
-          background-color: rgba(220, 38, 38, 0.08);
-          border-color: rgba(220, 38, 38, 0.4);
-        }
-
-        .profile-joined-text {
-          font-size: 12px;
-          color: rgba(26, 26, 26, 0.45);
-          font-weight: 500;
-          white-space: nowrap;
+          color: #B42318;
+          border-color: rgba(180, 35, 24, 0.3);
+          background: #FEF3F2;
         }
 
         .profile-admin-banner {
-          background-color: #FFFFFF;
-          border: 1.5px solid #9A7B1A;
-          border-radius: 16px;
-          padding: 18px 24px;
+          background: #FFFFFF;
+          border: 1px solid rgba(154, 123, 26, 0.35);
+          border-radius: 14px;
+          padding: 16px 22px;
           margin-bottom: 28px;
           display: flex;
           align-items: center;
           justify-content: space-between;
           flex-wrap: wrap;
           gap: 16px;
-          box-shadow: 0 4px 16px rgba(154, 123, 26, 0.12);
         }
 
+        /* Tabs */
         .profile-tabs-bar {
           display: flex;
-          gap: 8px;
-          border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-          margin-bottom: 32px;
+          gap: 4px;
+          border-bottom: 1px solid #E8E5DD;
+          margin-bottom: 28px;
           overflow-x: auto;
-          -webkit-overflow-scrolling: touch;
           scrollbar-width: none;
         }
 
-        .profile-tabs-bar::-webkit-scrollbar {
-          display: none;
-        }
+        .profile-tabs-bar::-webkit-scrollbar { display: none; }
 
         .profile-tab-btn {
-          padding: 12px 20px;
+          position: relative;
+          padding: 12px 16px;
+          border: 0;
+          background: none;
+          font: inherit;
           font-size: 14px;
-          font-weight: 600;
-          background-color: transparent;
-          border: none;
+          font-weight: 500;
+          color: #6E6D68;
           cursor: pointer;
-          transition: all 0.15s ease;
           white-space: nowrap;
+          transition: color 0.15s;
+        }
+
+        .profile-tab-btn:hover { color: #141413; }
+
+        .profile-tab-btn.is-active {
+          color: #141413;
+          font-weight: 600;
+        }
+
+        .profile-tab-btn.is-active::after {
+          content: '';
+          position: absolute;
+          left: 12px;
+          right: 12px;
+          bottom: -1px;
+          height: 2px;
+          border-radius: 2px;
+          background: #9A7B1A;
+        }
+
+        .profile-tab-btn:focus-visible {
+          outline: 2px solid #9A7B1A;
+          outline-offset: -2px;
+          border-radius: 8px;
+        }
+
+        /* Details tab */
+        /* ── Two-column layout: identity sidebar + content ── */
+        .profile-layout {
+          display: grid;
+          grid-template-columns: 280px minmax(0, 1fr);
+          gap: 32px;
+          align-items: start;
+        }
+
+        .profile-sidebar {
+          position: sticky;
+          top: 24px;
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+        }
+
+        .profile-id-card {
+          background: #FFFFFF;
+          border: 1px solid #E8E5DD;
+          border-radius: 16px;
+          padding: 24px;
+          box-shadow: 0 1px 2px rgba(20, 20, 19, 0.04);
+        }
+
+        .profile-id-card .profile-avatar,
+        .profile-id-card .profile-avatar img { width: 96px; height: 96px; border-radius: 18px; }
+
+        .profile-id-text { margin: 16px 0 14px; }
+        .profile-id-text .profile-name { font-size: 26px; margin: 0 0 2px; }
+
+        .profile-handle {
+          margin: 0;
+          font-size: 14px;
+          font-weight: 500;
+          color: #9C9A92;
+          word-break: break-all;
+        }
+
+        .profile-id-meta {
+          list-style: none;
+          margin: 0 0 18px;
+          padding: 0;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+
+        .profile-id-meta li {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          font-size: 13.5px;
+          font-weight: 500;
+          color: #4A4945;
+        }
+
+        .profile-id-meta svg { color: #9C9A92; flex-shrink: 0; }
+
+        .profile-secondary-btn.is-block { width: 100%; box-sizing: border-box; }
+
+        .profile-stats {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          margin: 20px 0 0;
+          padding-top: 18px;
+          border-top: 1px solid #F0EDE6;
+        }
+
+        .profile-stats > div {
+          display: flex;
+          flex-direction: column-reverse;
+          align-items: center;
+          text-align: center;
+          gap: 2px;
+        }
+
+        .profile-stats > div + div { border-left: 1px solid #F0EDE6; }
+
+        .profile-stats dd {
+          margin: 0;
+          font-family: var(--font-serif);
+          font-size: 24px;
+          line-height: 1;
+          color: #141413;
+        }
+
+        .profile-stats dt {
+          font-size: 11.5px;
+          font-weight: 500;
+          color: #9C9A92;
+          line-height: 1.3;
+        }
+
+        .profile-side-card.is-compact { padding: 18px 20px; }
+        .profile-side-card.is-compact p { margin-bottom: 10px; font-size: 13.5px; }
+
+        .profile-sidebar .profile-logout-btn {
+          justify-content: center;
+          border-color: transparent;
+          background: transparent;
+        }
+
+        .profile-sidebar .profile-logout-btn:hover {
+          border-color: rgba(180, 35, 24, 0.2);
+          background: #FEF3F2;
+        }
+
+        .profile-content { min-width: 0; }
+        .profile-content .profile-tabs-bar { margin-top: -6px; }
+
+        /* Account settings: stacked sections */
+        .profile-settings {
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+        }
+
+        .profile-settings-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 16px;
+          flex-wrap: wrap;
+        }
+
+        .profile-settings-row .profile-side-head { margin: 0; align-items: flex-start; }
+        .profile-settings-row .profile-side-head p { margin: 2px 0 0; }
+
+        /* Continue learning banner */
+        .profile-continue {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 24px;
+          padding: 20px 24px;
+          border-radius: 16px;
+          background: #141413;
+          color: #FFFFFF;
+          text-decoration: none;
+          transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .profile-continue:hover {
+          transform: translateY(-1px);
+          box-shadow: 0 14px 30px -16px rgba(20, 20, 19, 0.5);
+        }
+
+        .profile-continue-main { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+
+        .profile-continue-eyebrow {
+          font-size: 11.5px;
+          font-weight: 600;
+          letter-spacing: 0.12em;
+          text-transform: uppercase;
+          color: #D9B95B;
+        }
+
+        .profile-continue-title {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          font-family: var(--font-serif);
+          font-size: 22px;
+          line-height: 1.2;
+        }
+
+        .profile-continue-title .pm-icon { width: 20px; height: 20px; background: transparent; }
+        .profile-continue-title .pm-icon circle { fill: transparent; stroke: #D9B95B; }
+        .profile-continue-title .pm-icon path { fill: #D9B95B; }
+
+        .profile-continue-sub { font-size: 13px; color: rgba(255, 255, 255, 0.6); }
+
+        .profile-continue-progress {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-end;
+          gap: 8px;
           flex-shrink: 0;
-          font-family: inherit;
+          width: 160px;
+        }
+
+        .profile-continue-pct { font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, 0.85); }
+
+        .profile-continue-bar {
+          width: 100%;
+          height: 6px;
+          border-radius: 9999px;
+          background: rgba(255, 255, 255, 0.15);
+          overflow: hidden;
+        }
+
+        .profile-continue-bar span {
+          display: block;
+          height: 100%;
+          min-width: 6px;
+          border-radius: inherit;
+          background: #D9B95B;
+        }
+
+        .profile-program-card { scroll-margin-top: 24px; }
+
+        @media (max-width: 960px) {
+          .profile-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+          .profile-sidebar { position: static; }
+          .profile-id-card {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            column-gap: 18px;
+            align-items: center;
+          }
+          .profile-id-card .profile-avatar,
+          .profile-id-card .profile-avatar img { width: 72px; height: 72px; border-radius: 14px; }
+          .profile-id-text { margin: 0; }
+          .profile-id-meta { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; gap: 6px 16px; margin: 16px 0; }
+          .profile-id-card .profile-secondary-btn.is-block,
+          .profile-stats { grid-column: 1 / -1; }
+          .profile-sidebar .profile-side-card.is-compact { display: none; }
+        }
+
+        @media (max-width: 640px) {
+          .profile-continue { flex-direction: column; align-items: stretch; gap: 14px; padding: 18px; }
+          .profile-continue-progress { width: 100%; align-items: stretch; }
+          .profile-continue-title { font-size: 19px; }
         }
 
         .profile-details-grid {
           display: grid;
-          grid-template-columns: 1.4fr 1fr;
-          gap: 32px;
-          width: 100%;
-          max-width: 100%;
-          min-width: 0;
-          box-sizing: border-box;
+          grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+          gap: 24px;
+          align-items: start;
         }
 
-        .profile-details-grid > * {
-          min-width: 0;
-          max-width: 100%;
-          width: 100%;
+        .profile-form-card,
+        .profile-side-card {
+          background: #FFFFFF;
+          border: 1px solid #E8E5DD;
+          border-radius: 16px;
+          box-shadow: 0 1px 2px rgba(20, 20, 19, 0.04);
           box-sizing: border-box;
         }
 
         .profile-form-card {
+          padding: 28px;
+          transition: box-shadow 0.3s ease;
+        }
+
+        .profile-card-title {
+          font-family: var(--font-serif);
+          font-size: 22px;
+          font-weight: 400;
+          margin: 0 0 4px;
+          color: #141413;
+        }
+
+        .profile-card-sub {
+          font-size: 14px;
+          color: #6E6D68;
+          margin: 0 0 24px;
+          line-height: 1.5;
+        }
+
+        .profile-form-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 18px 16px;
+        }
+
+        .profile-form-grid .is-full { grid-column: 1 / -1; }
+
+        .profile-label {
+          display: block;
+          font-size: 13px;
+          font-weight: 600;
+          color: #3D3C38;
+          margin-bottom: 6px;
+        }
+
+        .profile-input,
+        .profile-phone {
           width: 100%;
-          max-width: 100%;
+          height: 42px;
           box-sizing: border-box;
-          background-color: #FFFFFF;
-          border-radius: 20px;
-          padding: 32px;
-          border: 1px solid rgba(0, 0, 0, 0.08);
-          box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
-          transition: all 0.3s ease;
+          border: 1px solid #DEDAD0;
+          border-radius: 8px;
+          background: #FFFFFF;
+          transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        .profile-input {
+          padding: 0 12px;
+          font: inherit;
+          font-size: 14px;
+          font-weight: 500;
+          color: #141413;
+          outline: none;
+        }
+
+        .profile-input:focus,
+        .profile-phone:focus-within {
+          border-color: #9A7B1A;
+          box-shadow: 0 0 0 3px rgba(154, 123, 26, 0.14);
+        }
+
+        .profile-phone {
+          display: flex;
+          align-items: stretch;
           overflow: hidden;
+        }
+
+        .profile-phone-code {
+          position: relative;
+          display: flex;
+          align-items: center;
+          gap: 5px;
+          padding: 0 10px;
+          background: #F7F5F0;
+          border-right: 1px solid #E8E5DD;
+          flex-shrink: 0;
+          cursor: pointer;
+        }
+
+        .profile-phone input {
+          flex: 1;
+          min-width: 0;
+          padding: 0 12px;
+          border: 0;
+          background: transparent;
+          font: inherit;
+          font-size: 14px;
+          font-weight: 500;
+          color: #141413;
+          outline: none;
+        }
+
+        .profile-save-btn-wrap {
+          display: flex;
+          margin-top: 24px;
+          position: relative;
+        }
+
+        .profile-save-btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          font-family: inherit;
         }
 
         .profile-side-col {
           display: flex;
           flex-direction: column;
-          gap: 24px;
-          width: 100%;
-          max-width: 100%;
+          gap: 16px;
           min-width: 0;
-          box-sizing: border-box;
         }
 
-        .profile-side-card {
-          width: 100%;
-          max-width: 100%;
-          box-sizing: border-box;
-          background-color: #FFFFFF;
-          border-radius: 20px;
-          padding: 24px;
-          border: 1px solid rgba(0, 0, 0, 0.08);
-          box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
-          overflow: hidden;
-        }
+        .profile-side-card { padding: 22px 24px; }
 
-        .profile-form-row {
+        .profile-side-head {
           display: flex;
-          flex-wrap: wrap;
-          gap: 20px;
-          width: 100%;
+          align-items: center;
+          gap: 10px;
+          margin-bottom: 8px;
         }
 
-        .profile-save-btn-wrap {
+        .profile-side-head h3 {
+          font-family: var(--font-sans);
+          margin: 0;
+          font-size: 15px;
+          font-weight: 600;
+          color: #141413;
+        }
+
+        .profile-side-icon {
+          width: 32px;
+          height: 32px;
+          border-radius: 8px;
+          background: rgba(154, 123, 26, 0.1);
+          color: #9A7B1A;
           display: flex;
-          justify-content: flex-start;
-          margin-top: 10px;
-          position: relative;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
         }
 
-        .profile-save-btn {
-          width: auto;
+        .profile-side-icon.is-whatsapp {
+          background: rgba(37, 211, 102, 0.12);
+          color: #1E9E50;
+        }
+
+        .profile-side-card p {
+          margin: 0 0 14px;
+          font-size: 14px;
+          line-height: 1.55;
+          color: #6E6D68;
+        }
+
+        .profile-text-link {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          font-size: 13.5px;
+          font-weight: 600;
+          color: #9A7B1A;
+          text-decoration: none;
+          white-space: nowrap;
+        }
+
+        .profile-text-link svg { transition: transform 0.15s; }
+        .profile-text-link:hover svg { transform: translateX(2px); }
+
+        .profile-secondary-btn {
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          gap: 8px;
+          gap: 6px;
+          padding: 9px 16px;
+          border: 1px solid #E2DFD7;
+          border-radius: 8px;
+          background: #FFFFFF;
+          color: #141413;
+          font: inherit;
+          font-size: 13.5px;
+          font-weight: 600;
+          text-decoration: none;
+          cursor: pointer;
+          transition: background 0.15s, border-color 0.15s;
         }
 
+        .profile-secondary-btn:hover { background: #F7F5F0; border-color: #D5D1C7; }
+        .profile-secondary-btn.is-small { padding: 7px 12px; font-size: 13px; }
+
+        /* Enrolled program card */
+        .profile-program-card {
+          background: #FFFFFF;
+          border: 1px solid #E8E5DD;
+          border-radius: 18px;
+          padding: 28px;
+          display: flex;
+          flex-direction: column;
+          gap: 22px;
+          box-shadow: 0 1px 2px rgba(20, 20, 19, 0.04);
+        }
+
+        .profile-program-card.is-complete { border-color: rgba(47, 143, 78, 0.35); }
+
+        .pp-head {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 20px;
+          flex-wrap: wrap;
+        }
+
+        .pp-head-main { min-width: 240px; flex: 1; }
+
+        .pp-status {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 3px 10px;
+          border-radius: 9999px;
+          background: rgba(154, 123, 26, 0.1);
+          color: #7A6015;
+          font-size: 12px;
+          font-weight: 600;
+          margin-bottom: 10px;
+        }
+
+        .pp-status-dot {
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+          background: #9A7B1A;
+        }
+
+        .pp-status.is-complete { background: rgba(47, 143, 78, 0.12); color: #1F6B3A; }
+        .pp-status.is-complete .pp-status-dot { background: #2F8F4E; }
+
+        .pp-title {
+          font-family: var(--font-serif);
+          font-size: 28px;
+          font-weight: 400;
+          line-height: 1.15;
+          letter-spacing: -0.015em;
+          margin: 0 0 10px;
+          color: #141413;
+        }
+
+        .pp-meta {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px 20px;
+          font-size: 14px;
+          font-weight: 500;
+          color: #6E6D68;
+        }
+
+        .pp-meta span { display: inline-flex; align-items: center; gap: 6px; }
+        .pp-meta svg { color: #9C9A92; }
+
+        .pp-progress {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          flex-shrink: 0;
+        }
+
+        .pp-ring {
+          position: relative;
+          width: 60px;
+          height: 60px;
+        }
+
+        .pp-ring span {
+          position: absolute;
+          inset: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 13px;
+          font-weight: 700;
+          color: #141413;
+        }
+
+        .pp-progress-text b {
+          display: block;
+          font-size: 15px;
+          font-weight: 600;
+          color: #141413;
+        }
+
+        .pp-progress-text small {
+          font-size: 13px;
+          color: #9C9A92;
+        }
+
+        .pp-cert {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          padding: 14px 18px;
+          border-radius: 12px;
+          background: #F7F5F0;
+        }
+
+        .pp-cert.is-ready { background: rgba(47, 143, 78, 0.08); }
+
+        .pp-cert-icon {
+          width: 36px;
+          height: 36px;
+          border-radius: 10px;
+          background: #FFFFFF;
+          color: #9A7B1A;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          box-shadow: 0 0 0 1px #E8E5DD;
+        }
+
+        .pp-cert.is-ready .pp-cert-icon { color: #2F8F4E; }
+
+        .pp-cert-text { flex: 1; min-width: 0; }
+        .pp-cert-text b { display: block; font-size: 14px; font-weight: 600; color: #141413; }
+        .pp-cert-text small { display: block; font-size: 13px; color: #6E6D68; }
+        .pp-cert-id { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; margin-top: 2px; font-size: 13px; color: #6E6D68; }
+        .pp-cert-id > span { min-width: 0; }
+        .pp-cert-id code { font-family: ui-monospace, Consolas, Menlo, monospace; font-size: 12.5px; color: #141413; overflow-wrap: anywhere; }
+        .pp-copy-btn { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 26px; height: 26px; border: 0; background: transparent; padding: 0; border-radius: 6px; font: inherit; font-size: 12.5px; font-weight: 600; color: #9A7B1A; cursor: pointer; }
+        .pp-copy-btn:hover { background: rgba(154, 123, 26, 0.1); }
+        .pp-cert-actions { display: flex; gap: 8px; flex-wrap: wrap; flex-shrink: 0; }
+        .profile-secondary-btn.is-accent { background: #9A7B1A; border-color: #9A7B1A; color: #FFFFFF; }
+        .profile-secondary-btn.is-accent:hover { background: #876B14; border-color: #876B14; color: #FFFFFF; }
+
+        .pp-curr-head {
+          display: flex;
+          align-items: flex-end;
+          justify-content: space-between;
+          gap: 12px;
+          flex-wrap: wrap;
+          margin-bottom: 14px;
+        }
+
+        .pp-curr-head h4 {
+          font-family: var(--font-sans);
+          margin: 0 0 6px;
+          font-size: 16px;
+          font-weight: 600;
+          color: #141413;
+        }
+
+        .pp-legend {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 4px 16px;
+          font-size: 12.5px;
+          color: #6E6D68;
+        }
+
+        .pp-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+        .pp-legend .pm-icon { width: 14px; height: 14px; }
+
+        /* Status icons */
+        .pm-icon {
+          position: relative;
+          z-index: 1;
+          width: 22px;
+          height: 22px;
+          flex-shrink: 0;
+          display: inline-flex;
+          background: #FFFFFF;
+          border-radius: 50%;
+        }
+
+        .pm-icon svg { width: 100%; height: 100%; display: block; }
+        .pm-icon.is-done circle { fill: #2F8F4E; }
+        .pm-icon.is-done path { fill: none; stroke: #FFFFFF; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+        .pm-icon.is-current circle { fill: #FFFFFF; stroke: #9A7B1A; stroke-width: 2; }
+        .pm-icon.is-current path { fill: #9A7B1A; }
+        .pm-icon.is-upcoming circle { fill: #FFFFFF; stroke: #CFCAC0; stroke-width: 1.6; stroke-dasharray: 3 2.6; }
+
+        /* Module timeline */
+        .pm-list {
+          list-style: none;
+          margin: 0;
+          padding: 0;
+          border: 1px solid #E8E5DD;
+          border-radius: 14px;
+          overflow: hidden;
+        }
+
+        .pm-row {
+          position: relative;
+        }
+
+        .pm-row + .pm-row { border-top: 1px solid #F0EDE6; }
+
+        /* connector line through the icons */
+        .pm-row::before {
+          content: '';
+          position: absolute;
+          left: 30px;
+          top: 0;
+          bottom: 0;
+          width: 2px;
+          background: #EEEAE1;
+        }
+
+        .pm-row.is-done::before { background: rgba(47, 143, 78, 0.35); }
+        .pm-row:first-child::before { top: 27px; }
+        .pm-row:last-child::before { bottom: calc(100% - 27px); }
+        .pm-row:only-child::before { display: none; }
+
+        .pm-head {
+          width: 100%;
+          display: flex;
+          align-items: center;
+          gap: 16px;
+          padding: 16px 20px;
+          border: 0;
+          background: none;
+          font: inherit;
+          text-align: left;
+          color: inherit;
+        }
+
+        button.pm-head { cursor: pointer; transition: background 0.15s; }
+        button.pm-head:hover { background: #FAF8F4; }
+        button.pm-head:focus-visible { outline: 2px solid #9A7B1A; outline-offset: -2px; }
+
+        .pm-num {
+          min-width: 74px;
+          font-size: 12px;
+          font-weight: 600;
+          letter-spacing: 0.04em;
+          text-transform: uppercase;
+          color: #9C9A92;
+          flex-shrink: 0;
+        }
+
+        .pm-title {
+          flex: 1;
+          min-width: 0;
+          font-size: 15px;
+          font-weight: 600;
+          color: #141413;
+          line-height: 1.4;
+        }
+
+        .pm-row.is-upcoming .pm-title { color: #6E6D68; font-weight: 500; }
+
+        .pm-now {
+          padding: 2px 8px;
+          border-radius: 9999px;
+          background: rgba(154, 123, 26, 0.12);
+          color: #7A6015;
+          font-size: 11.5px;
+          font-weight: 600;
+          flex-shrink: 0;
+        }
+
+        .pm-chev {
+          color: #9C9A92;
+          flex-shrink: 0;
+          transition: transform 0.2s;
+        }
+
+        .pm-row.is-open .pm-chev { transform: rotate(180deg); }
+        .pm-row.is-open .pm-head { background: #FAF8F4; }
+
+        .pm-subs {
+          list-style: none;
+          margin: 0;
+          padding: 4px 20px 16px 58px;
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+          gap: 6px 20px;
+          background: #FAF8F4;
+        }
+
+        .pm-subs li {
+          position: relative;
+          padding-left: 14px;
+          font-size: 13.5px;
+          line-height: 1.5;
+          color: #4A4945;
+        }
+
+        .pm-subs li::before {
+          content: '';
+          position: absolute;
+          left: 0;
+          top: 8px;
+          width: 5px;
+          height: 5px;
+          border-radius: 50%;
+          background: #C9C4B8;
+        }
+
+        .pm-row.is-done .pm-subs li::before { background: #2F8F4E; }
+
         @media (max-width: 900px) {
-          .profile-details-grid {
-            grid-template-columns: minmax(0, 1fr);
-            gap: 24px;
-          }
+          .profile-details-grid { grid-template-columns: minmax(0, 1fr); }
         }
 
         @media (max-width: 768px) {
-          .profile-main {
-            padding: 20px 16px 60px;
-            width: 100%;
-            max-width: 100vw;
-          }
+          .profile-main { padding: 20px 16px 60px; }
         }
 
         @media (max-width: 640px) {
           .profile-summary-card {
-            padding: 20px 16px;
             flex-direction: column;
             align-items: stretch;
-            gap: 16px;
-            border-radius: 20px;
-          }
-
-          .profile-summary-main {
-            gap: 14px;
-            align-items: flex-start;
-          }
-
-          .profile-avatar {
-            width: 62px;
-            height: 62px;
-            border-radius: 13px;
-            font-size: 24px;
-            border-width: 2px;
-          }
-
-          .profile-name {
-            font-size: 20px;
-            margin-bottom: 4px;
-          }
-
-          .profile-details-line {
-            font-size: 13px;
-            gap: 6px;
-          }
-
-          .profile-actions-col {
-            flex-direction: row;
-            align-items: center;
-            justify-content: space-between;
-            width: 100%;
-            padding-top: 14px;
-            border-top: 1px solid rgba(0, 0, 0, 0.06);
-            margin-top: 2px;
-          }
-
-          .profile-admin-banner {
-            padding: 16px;
-            flex-direction: column;
-            align-items: stretch;
-            gap: 14px;
-          }
-
-          .profile-admin-banner-btn {
-            width: 100%;
-            justify-content: center;
-          }
-
-          .profile-form-row {
-            flex-direction: column;
+            padding: 20px;
             gap: 16px;
           }
 
-          .profile-save-btn-wrap {
-            justify-content: flex-start;
-          }
-
-          .profile-save-btn {
-            width: auto;
-            max-width: 260px;
-          }
-
-          .profile-tab-btn {
-            padding: 10px 14px;
-            font-size: 13px;
-          }
-
-          .profile-form-card {
-            padding: 20px 16px !important;
-            border-radius: 16px !important;
-          }
-
-          .profile-side-card {
-            padding: 20px 16px !important;
-            border-radius: 16px !important;
-          }
-
-          .profile-program-card {
-            padding: 20px 16px !important;
-            border-radius: 18px !important;
-          }
+          .profile-summary-main { align-items: flex-start; gap: 16px; }
+          .profile-avatar, .profile-avatar img { width: 64px; height: 64px; border-radius: 14px; }
+          .profile-name { font-size: 24px; }
+          .profile-actions-col { align-self: stretch; padding-top: 14px; border-top: 1px solid #F0EDE6; }
+          .profile-admin-banner { flex-direction: column; align-items: stretch; }
+          .profile-admin-banner-btn { justify-content: center; }
+          .profile-form-card { padding: 20px; }
+          .profile-form-grid { grid-template-columns: 1fr; }
+          .profile-side-card { padding: 20px; }
+          .profile-program-card { padding: 20px; gap: 18px; }
+          .pp-title { font-size: 24px; }
+          .pp-cert { flex-wrap: wrap; }
+          .pm-head { padding: 14px 16px; gap: 12px; }
+          .pm-row::before { left: 26px; }
+          .pm-num { display: none; }
+          .pm-subs { padding: 4px 16px 14px 50px; }
         }
       `}</style>
 
@@ -1345,174 +2040,113 @@ export default function ProfilePage() {
         ) : (
           /* Logged In Profile Dashboard */
           <>
-            {/* Top Profile Summary Card */}
-            <div className="profile-summary-card">
-              {/* Ambient Glow */}
-              <div
-                style={{
-                  position: "absolute",
-                  top: "-40%",
-                  right: "-10%",
-                  width: "350px",
-                  height: "350px",
-                  borderRadius: "50%",
-                  background: "radial-gradient(circle, rgba(154, 123, 26, 0.08) 0%, transparent 70%)",
-                  pointerEvents: "none",
-                }}
-              />
-
-              <div className="profile-summary-main">
-                {/* Avatar Photo / Badge (Rectangular with rounded corners & DiceBear Illustration) */}
-                <div className="profile-avatar-wrap">
-                  <div
-                    className="profile-avatar"
-                    style={{
-                      overflow: "hidden",
-                      position: "relative",
-                      backgroundColor: "rgba(154, 123, 26, 0.08)",
-                      cursor: "pointer",
-                    }}
-                    onClick={handleOpenAvatarModal}
-                    title="Click to customize illustration"
-                  >
-                    <img
-                      src={currentAvatarUrl}
-                      alt={profile.name || "Profile illustration"}
-                      style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-                      onError={(e) => {
-                        (e.currentTarget as HTMLElement).style.display = "none";
-                        const fallback = (e.currentTarget.parentElement?.querySelector(".profile-avatar-fallback") as HTMLElement);
-                        if (fallback) fallback.style.display = "flex";
-                      }}
-                    />
-                    <div
-                      className="profile-avatar-fallback"
-                      style={{
-                        display: "none",
-                        width: "100%",
-                        height: "100%",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        fontWeight: 700,
-                        fontSize: "32px",
-                        color: "#9A7B1A",
-                      }}
-                    >
-                      {initial}
-                    </div>
-                  </div>
-
-                  {/* Edit / Change Avatar Button Overlay */}
-                  <button
-                    type="button"
-                    onClick={handleOpenAvatarModal}
-                    title="Change or randomize illustration"
-                    aria-label="Change illustration avatar"
-                    style={{
-                      position: "absolute",
-                      bottom: "-4px",
-                      right: "-4px",
-                      width: "28px",
-                      height: "28px",
-                      borderRadius: "8px",
-                      backgroundColor: "#9A7B1A",
-                      border: "2px solid #FFFFFF",
-                      color: "#FFFFFF",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      cursor: "pointer",
-                      boxShadow: "0 2px 8px rgba(154, 123, 26, 0.4)",
-                      transition: "transform 0.15s ease, background-color 0.15s ease",
-                      zIndex: 2,
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.transform = "scale(1.1)")}
-                    onMouseLeave={(e) => (e.currentTarget.style.transform = "scale(1)")}
-                  >
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M12 20h9" />
-                      <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-                    </svg>
-                  </button>
-                </div>
-
-                {/* User Bio Details */}
-                <div className="profile-bio">
-                  <h1 className="profile-name">
-                    {profile.name || "User"}
-                  </h1>
-
-                  <p className="profile-details-line">
-                    <span>{profile.email?.includes("@") ? profile.email : `@${profile.email}`}</span>
-                    {profile.mobile && (
-                      <>
-                        <span style={{ opacity: 0.5 }}>•</span>
-                        <span>{profile.mobile}</span>
-                      </>
-                    )}
-                  </p>
-
-                  {/* Change Avatar Quick Trigger Pill */}
-                  <div style={{ marginTop: "8px" }}>
+            <div className="profile-layout">
+              {/* ── LEFT: identity sidebar ── */}
+              <aside className="profile-sidebar">
+                <div className="profile-id-card">
+                  <div className="profile-avatar-wrap">
                     <button
                       type="button"
+                      className="profile-avatar"
                       onClick={handleOpenAvatarModal}
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "6px",
-                        padding: "4px 10px",
-                        borderRadius: "8px",
-                        backgroundColor: "rgba(154, 123, 26, 0.08)",
-                        border: "1px solid rgba(154, 123, 26, 0.25)",
-                        color: "#9A7B1A",
-                        fontSize: "12px",
-                        fontWeight: 600,
-                        cursor: "pointer",
-                        transition: "all 0.15s ease",
-                        fontFamily: "inherit",
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.backgroundColor = "rgba(154, 123, 26, 0.16)";
-                        e.currentTarget.style.borderColor = "#9A7B1A";
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.backgroundColor = "rgba(154, 123, 26, 0.08)";
-                        e.currentTarget.style.borderColor = "rgba(154, 123, 26, 0.25)";
-                      }}
+                      title="Change illustration"
+                      aria-label="Change profile illustration"
                     >
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <circle cx="12" cy="12" r="10" />
-                        <path d="M8 14s1.5 2 4 2 4-2 4-2" />
-                        <line x1="9" y1="9" x2="9.01" y2="9" />
-                        <line x1="15" y1="9" x2="15.01" y2="9" />
-                      </svg>
-                      <span>Change Illustration</span>
-                      <span style={{ opacity: 0.65, fontSize: "11px" }}>• {DICEBEAR_STYLES.find((s) => s.id === avatarStyle)?.label || "Emoji"}</span>
+                      <img
+                        src={currentAvatarUrl}
+                        alt=""
+                        onError={(e) => {
+                          (e.currentTarget as HTMLElement).style.display = "none";
+                          const fallback = (e.currentTarget.parentElement?.querySelector(".profile-avatar-fallback") as HTMLElement);
+                          if (fallback) fallback.style.display = "flex";
+                        }}
+                      />
+                      <span className="profile-avatar-fallback">{initial}</span>
+                      <span className="profile-avatar-edit" aria-hidden="true">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M12 20h9" />
+                          <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                        </svg>
+                      </span>
                     </button>
                   </div>
-                </div>
-              </div>
 
-              {/* Quick Actions & Meta */}
-              <div className="profile-actions-col">
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="profile-logout-btn"
-                >
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <div className="profile-id-text">
+                    <h1 className="profile-name">{profile.name || "User"}</h1>
+                    <p className="profile-handle">@{profile.email}</p>
+                  </div>
+
+                  <ul className="profile-id-meta">
+                    {profile.mobile && (
+                      <li>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5" /><path d="M11 18h2" /></svg>
+                        {profile.mobile}
+                      </li>
+                    )}
+                    <li>
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2" /><path d="M16 2.5v4M8 2.5v4M3 10h18" /></svg>
+                      Joined Oct 2026
+                    </li>
+                    <li>
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
+                      SieLabs, Pune
+                    </li>
+                  </ul>
+
+                  <button type="button" className="profile-secondary-btn is-block" onClick={() => setActiveTab("details")}>
+                    Edit profile
+                  </button>
+
+                  <dl className="profile-stats">
+                    <div>
+                      <dd>{learningStats.programs}</dd>
+                      <dt>{learningStats.programs === 1 ? "Program" : "Programs"}</dt>
+                    </div>
+                    <div>
+                      <dd>{learningStats.modulesDone}</dd>
+                      <dt>Modules done</dt>
+                    </div>
+                    <div>
+                      <dd>{learningStats.certificates}</dd>
+                      <dt>{learningStats.certificates === 1 ? "Certificate" : "Certificates"}</dt>
+                    </div>
+                  </dl>
+                </div>
+
+                <div className="profile-side-card is-compact">
+                  <div className="profile-side-head">
+                    <span className="profile-side-icon is-whatsapp">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M17.472 14.382c-.301-.15-1.777-.878-2.053-.978-.276-.1-.477-.15-.677.15-.2.3-.776.978-.952 1.178-.175.2-.351.225-.651.075-.3-.15-1.265-.466-2.41-1.487-.893-.796-1.496-1.78-1.671-2.08-.175-.3-.019-.462.13-.611.135-.134.301-.35.451-.525.15-.176.201-.301.301-.5.1-.2.05-.376-.025-.526-.075-.15-.677-1.632-.927-2.232-.244-.583-.493-.504-.677-.514-.175-.01-.376-.01-.576-.01-.2 0-.525.075-.8.375-.276.3-1.053 1.029-1.053 2.509 0 1.48 1.077 2.908 1.227 3.109.15.2 2.119 3.235 5.134 4.536.717.31 1.277.495 1.713.633.72.228 1.376.195 1.895.118.578-.086 1.777-.726 2.027-1.428.25-.7.25-1.3.175-1.428-.075-.128-.276-.228-.576-.378z" />
+                        <path d="M12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2 22l4.986-1.308A9.948 9.948 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2zm0 18c-1.734 0-3.344-.462-4.737-1.268l-.34-.196-2.955.775.789-2.883-.217-.345A7.954 7.954 0 014 12c0-4.418 3.582-8 8-8s8 3.582 8 8-3.582 8-8 8z" />
+                      </svg>
+                    </span>
+                    <h3>Community</h3>
+                  </div>
+                  <p>Announcements, doubt-solving and code reviews.</p>
+                  <a
+                    href="https://chat.whatsapp.com/FhMDzQ9D6oVJ7E9WT21Xw6?s=cl&p=a&ilr=1"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="profile-text-link"
+                  >
+                    Open WhatsApp group
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                  </a>
+                </div>
+
+                <button type="button" onClick={handleLogout} className="profile-logout-btn">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
                     <polyline points="16 17 21 12 16 7" />
                     <line x1="21" y1="12" x2="9" y2="12" />
                   </svg>
-                  <span>Sign Out</span>
+                  <span>Sign out</span>
                 </button>
-                <span className="profile-joined-text">
-                  Joined Oct 2026
-                </span>
-              </div>
-            </div>
+              </aside>
+
+              {/* ── RIGHT: content ── */}
+              <section className="profile-content">
 
             {/* Admin Banner if user has admin role */}
             {userRole === "admin" && (
@@ -1569,37 +2203,33 @@ export default function ProfilePage() {
             )}
 
             {/* Navigation Tabs */}
-            <div className="profile-tabs-bar">
+            <div className="profile-tabs-bar" role="tablist">
               <button
                 type="button"
-                onClick={() => setActiveTab("details")}
-                className="profile-tab-btn"
-                style={{
-                  borderBottom: activeTab === "details" ? "2.5px solid #9A7B1A" : "2.5px solid transparent",
-                  color: activeTab === "details" ? "#9A7B1A" : "rgba(26, 26, 26, 0.6)",
-                }}
-              >
-                Profile Details
-              </button>
-              <button
-                type="button"
+                role="tab"
+                aria-selected={activeTab === "programs"}
                 onClick={() => {
                   setActiveTab("programs");
                   fetchProgramProgress();
                 }}
-                className="profile-tab-btn"
-                style={{
-                  borderBottom: activeTab === "programs" ? "2.5px solid #9A7B1A" : "2.5px solid transparent",
-                  color: activeTab === "programs" ? "#9A7B1A" : "rgba(26, 26, 26, 0.6)",
-                }}
+                className={`profile-tab-btn${activeTab === "programs" ? " is-active" : ""}`}
               >
-                My Enrolled Programs
+                My learning
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "details"}
+                onClick={() => setActiveTab("details")}
+                className={`profile-tab-btn${activeTab === "details" ? " is-active" : ""}`}
+              >
+                Account settings
               </button>
             </div>
 
             {/* ── TAB 1: PROFILE DETAILS FORM ── */}
             {activeTab === "details" && (
-              <div className="profile-details-grid">
+              <div className="profile-settings">
                 {/* Editable Profile Information */}
                 <div
                   className="profile-form-card"
@@ -1607,10 +2237,8 @@ export default function ProfilePage() {
                     animation: justSaved ? "profilePulseGlow 1.4s ease-out" : "none",
                   }}
                 >
-                  <h2 style={{ fontSize: "18px", fontWeight: 700, margin: "0 0 6px" }}>Personal Details</h2>
-                  <p style={{ fontSize: "13px", color: "rgba(26, 26, 26, 0.6)", margin: "0 0 24px" }}>
-                    Update your display name and contact preferences for SieLabs learning cohorts.
-                  </p>
+                  <h2 className="profile-card-title">Personal details</h2>
+                  <p className="profile-card-sub">Your name and contact details for SieLabs cohorts.</p>
 
                   {saveMessage && (
                     <div
@@ -1712,107 +2340,47 @@ export default function ProfilePage() {
                     </div>
                   )}
 
-                  <form onSubmit={handleSaveProfile} style={{ display: "flex", flexDirection: "column", gap: "18px", width: "100%", maxWidth: "100%" }}>
-                    <div>
-                      <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "rgba(26, 26, 26, 0.8)", marginBottom: "6px", textTransform: "uppercase", letterSpacing: "0.03em" }}>
-                        Full Name
-                      </label>
-                      <input
-                        type="text"
-                        value={profile.name}
-                        onChange={(e) => setProfile({ ...profile, name: e.target.value })}
-                        required
-                        style={{
-                          width: "100%",
-                          maxWidth: "360px",
-                          padding: "10px 14px",
-                          fontSize: "14px",
-                          borderRadius: "10px",
-                          border: "1px solid rgba(0, 0, 0, 0.12)",
-                          backgroundColor: "#FAFAF8",
-                          outline: "none",
-                          boxSizing: "border-box",
-                        }}
-                      />
-                    </div>
-
-                    <div className="profile-form-row">
-                      <div style={{ width: "100%", maxWidth: "240px" }}>
-                        <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "rgba(26, 26, 26, 0.8)", marginBottom: "6px", textTransform: "uppercase", letterSpacing: "0.03em" }}>
-                          Username
-                        </label>
+                  <form onSubmit={handleSaveProfile}>
+                    <div className="profile-form-grid">
+                      <div className="is-full">
+                        <label className="profile-label" htmlFor="profileName">Full name</label>
                         <input
+                          id="profileName"
                           type="text"
+                          className="profile-input"
+                          value={profile.name}
+                          onChange={(e) => setProfile({ ...profile, name: e.target.value })}
+                          required
+                        />
+                      </div>
+
+                      <div>
+                        <label className="profile-label" htmlFor="profileUsername">Username</label>
+                        <input
+                          id="profileUsername"
+                          type="text"
+                          className="profile-input"
                           value={profile.email}
                           onChange={(e) => setProfile({ ...profile, email: e.target.value })}
                           placeholder="Enter username"
                           required
-                          style={{
-                            width: "100%",
-                            maxWidth: "240px",
-                            padding: "10px 14px",
-                            fontSize: "14px",
-                            borderRadius: "10px",
-                            border: "1px solid rgba(0, 0, 0, 0.12)",
-                            backgroundColor: "#FAFAF8",
-                            outline: "none",
-                            boxSizing: "border-box",
-                          }}
                         />
                       </div>
 
-                      <div style={{ width: "100%", maxWidth: "280px" }}>
-                        <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "rgba(26, 26, 26, 0.8)", marginBottom: "6px", textTransform: "uppercase", letterSpacing: "0.03em" }}>
-                          Mobile / WhatsApp
-                        </label>
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "stretch",
-                            backgroundColor: "#FAFAF8",
-                            border: "1px solid rgba(0, 0, 0, 0.12)",
-                            borderRadius: "10px",
-                            overflow: "hidden",
-                            boxSizing: "border-box",
-                            width: "100%",
-                            maxWidth: "280px",
-                            transition: "border-color 0.15s ease",
-                          }}
-                        >
-                          {/* Country Code Picker (Default: IND +91) */}
-                          <div
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              gap: "5px",
-                              padding: "0 8px",
-                              backgroundColor: "rgba(0, 0, 0, 0.03)",
-                              borderRight: "1px solid rgba(0, 0, 0, 0.1)",
-                              position: "relative",
-                              flexShrink: 0,
-                              cursor: "pointer",
-                            }}
-                            title="Country Code (Default: India +91)"
-                          >
+                      <div>
+                        <label className="profile-label" htmlFor="profileMobile">Mobile / WhatsApp</label>
+                        <div className="profile-phone">
+                          <div className="profile-phone-code" title="Country code">
                             <CountryFlag code={selectedCountry.flagKey} width={20} height={13} />
-                            <span style={{ fontSize: "12px", fontWeight: 700, color: "#1A1A1A", letterSpacing: "0.02em" }}>{selectedCountry.label}</span>
-                            <span style={{ fontSize: "12px", fontWeight: 600, color: "rgba(26, 26, 26, 0.65)" }}>{selectedCountry.code}</span>
-                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: "rgba(26, 26, 26, 0.4)", marginLeft: "1px" }}>
+                            <span style={{ fontSize: "13px", fontWeight: 600, color: "#141413" }}>{selectedCountry.code}</span>
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: "#9C9A92" }} aria-hidden="true">
                               <path d="m6 9 6 6 6-6" />
                             </svg>
                             <select
                               value={selectedCountry.code}
                               onChange={(e) => handleCountryChange(e.target.value)}
-                              style={{
-                                position: "absolute",
-                                top: 0,
-                                left: 0,
-                                width: "100%",
-                                height: "100%",
-                                opacity: 0,
-                                cursor: "pointer",
-                              }}
-                              aria-label="Select Country Code"
+                              style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer" }}
+                              aria-label="Country code"
                             >
                               {COUNTRIES.map((c) => (
                                 <option key={c.label + c.code} value={c.code}>
@@ -1821,26 +2389,13 @@ export default function ProfilePage() {
                               ))}
                             </select>
                           </div>
-
-                          {/* Mobile input */}
                           <input
+                            id="profileMobile"
                             type="tel"
                             value={rawMobile}
                             onChange={(e) => handleRawMobileChange(e.target.value)}
                             placeholder="10-digit number"
                             maxLength={10}
-                            style={{
-                              flex: 1,
-                              minWidth: 0,
-                              width: "100%",
-                              padding: "10px 10px",
-                              fontSize: "14px",
-                              border: "none",
-                              backgroundColor: "transparent",
-                              outline: "none",
-                              color: "#1A1A1A",
-                              boxSizing: "border-box",
-                            }}
                           />
                         </div>
                       </div>
@@ -1888,8 +2443,8 @@ export default function ProfilePage() {
                         style={{
                           backgroundColor: justSaved ? "#10B981" : "#9A7B1A",
                           color: "#FFFFFF",
-                          padding: "10px 24px",
-                          borderRadius: "10px",
+                          padding: "10px 22px",
+                          borderRadius: "8px",
                           border: "none",
                           fontSize: "14px",
                           fontWeight: 600,
@@ -1925,67 +2480,20 @@ export default function ProfilePage() {
                   </form>
                 </div>
 
-                {/* Right Column: Security & Cohort Info */}
-                <div className="profile-side-col">
-                  {/* Account Security Card */}
-                  <div className="profile-side-card">
-                    <h3 style={{ fontSize: "16px", fontWeight: 700, margin: "0 0 8px" }}>Account Security</h3>
-                    <p style={{ fontSize: "13px", color: "rgba(26, 26, 26, 0.6)", margin: "0 0 16px", lineHeight: 1.5 }}>
-                      Manage your password credentials and account access settings.
-                    </p>
-                    <Link
-                      href="/forgot-password"
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "6px",
-                        color: "#9A7B1A",
-                        fontSize: "13px",
-                        fontWeight: 600,
-                        textDecoration: "none",
-                      }}
-                    >
-                      Reset Password →
-                    </Link>
-                  </div>
-
-                  {/* Student Community Hub */}
-                  <div
-                    className="profile-side-card"
-                    style={{
-                      backgroundColor: "rgba(154, 123, 26, 0.05)",
-                      borderColor: "rgba(154, 123, 26, 0.2)",
-                    }}
-                  >
-                    <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "10px" }}>
-                      <div style={{ width: "32px", height: "32px", borderRadius: "8px", backgroundColor: "#9A7B1A", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                          <path d="M12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2 22l4.986-1.308A9.948 9.948 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2zm0 18c-1.734 0-3.344-.462-4.737-1.268l-.34-.196-2.955.775.789-2.883-.217-.345A7.954 7.954 0 014 12c0-4.418 3.582-8 8-8s8 3.582 8 8-3.582 8-8 8z" />
-                        </svg>
-                      </div>
-                      <h3 style={{ fontSize: "15px", fontWeight: 700, margin: 0, color: "#1A1A1A" }}>SieLabs Community WhatsApp</h3>
+                {/* Security */}
+                <div className="profile-side-card profile-settings-row">
+                  <div className="profile-side-head">
+                    <span className="profile-side-icon">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10.5" rx="2" /><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5" /></svg>
+                    </span>
+                    <div>
+                      <h3>Password &amp; security</h3>
+                      <p>Change your password and how you sign in to SieLabs.</p>
                     </div>
-                    <p style={{ fontSize: "13px", color: "rgba(26, 26, 26, 0.7)", margin: "0 0 16px", lineHeight: 1.5 }}>
-                      Stay updated with real-time class announcements, doubt resolution rooms, and weekend code review schedules.
-                    </p>
-                    <a
-                      href="https://chat.whatsapp.com/FhMDzQ9D6oVJ7E9WT21Xw6?s=cl&p=a&ilr=1"
-                      target="_blank"
-                      rel="noreferrer"
-                      style={{
-                        display: "inline-block",
-                        backgroundColor: "#9A7B1A",
-                        color: "#FFFFFF",
-                        padding: "8px 16px",
-                        borderRadius: "8px",
-                        fontSize: "13px",
-                        fontWeight: 600,
-                        textDecoration: "none",
-                      }}
-                    >
-                      Open WhatsApp Community
-                    </a>
                   </div>
+                  <Link href="/forgot-password" className="profile-secondary-btn">
+                    Reset password
+                  </Link>
                 </div>
               </div>
             )}
@@ -1993,6 +2501,25 @@ export default function ProfilePage() {
             {/* ── TAB 2: MY ENROLLED PROGRAMS & PROGRESS ── */}
             {activeTab === "programs" && (
               <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+                {!loadingProgress && continueProg && continueModule && (
+                  <a href={`#program-${continueProg.programId}`} className="profile-continue">
+                    <div className="profile-continue-main">
+                      <span className="profile-continue-eyebrow">Continue learning</span>
+                      <span className="profile-continue-title">
+                        <span className="pm-icon is-current" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 6.5a5.5 5.5 0 0 1 0 11z" /></svg></span>
+                        {continueModule.title}
+                      </span>
+                      <span className="profile-continue-sub">
+                        Module {String(continueModuleIdx + 1).padStart(2, "0")} of {continueProg.totalModules} &middot; {continueProg.programName}
+                      </span>
+                    </div>
+                    <div className="profile-continue-progress">
+                      <span className="profile-continue-pct">{continueProg.percentage}%</span>
+                      <span className="profile-continue-bar"><span style={{ width: `${continueProg.percentage}%` }} /></span>
+                    </div>
+                  </a>
+                )}
+
                 {loadingProgress ? (
                   <div style={{ backgroundColor: "#FFFFFF", borderRadius: "20px", padding: "48px 32px", textAlign: "center", border: "1px solid rgba(0, 0, 0, 0.08)" }}>
                     <div style={{ width: "36px", height: "36px", border: "3px solid rgba(154, 123, 26, 0.2)", borderTopColor: "#9A7B1A", borderRadius: "50%", animation: "spin 0.8s linear infinite", margin: "0 auto 16px" }} />
@@ -2036,448 +2563,204 @@ export default function ProfilePage() {
                   </div>
                 ) : (
                   enrolledProgramsProgress.map((prog) => {
+                    const isComplete = prog.percentage === 100;
+                    const modules: { id: string; title: string; isCompleted: boolean; subtopics?: string[] }[] = prog.modules || [];
+                    const currentIdx = modules.findIndex((m) => !m.isCompleted);
+                    const hasAnySubtopics = modules.some((m) => (m.subtopics || []).length > 0);
+                    const allExpanded = modules.length > 0 && modules.every((m) => Boolean(expandedModules[`${prog.programId}_${m.id}`]));
+                    const statusLabel = (prog.badge || "Active Cohort").replace(/\s*•.*$/, "").trim() || "Active Cohort";
+                    const cert: { credentialId: string; programName: string; issuedAt: string } | null = prog.certificate || null;
+                    const certHref = cert ? `/certificate?id=${cert.credentialId}` : `/certificate?course=${encodeURIComponent(prog.programName)}`;
+
                     return (
-                      <div
-                        key={prog.programId}
-                        className="profile-program-card"
-                        style={{
-                          backgroundColor: "#FFFFFF",
-                          borderRadius: "24px",
-                          padding: "32px",
-                          border: prog.percentage === 100 ? "1.5px solid rgba(16, 185, 129, 0.35)" : "1px solid rgba(154, 123, 26, 0.25)",
-                          boxShadow: prog.percentage === 100 ? "0 6px 24px rgba(16, 185, 129, 0.08)" : "0 6px 24px rgba(154, 123, 26, 0.05)",
-                          display: "flex",
-                          flexDirection: "column",
-                          gap: "24px",
-                        }}
-                      >
-                        {/* Header Banner with Circular Progress in Same Row */}
-                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "20px" }}>
-                          <div style={{ flex: 1, minWidth: "260px" }}>
-                            <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px", flexWrap: "wrap" }}>
-                              <span style={{ backgroundColor: "#9A7B1A", color: "#FFFFFF", fontSize: "11px", fontWeight: 700, padding: "3px 10px", borderRadius: "12px", textTransform: "uppercase" }}>
-                                PROGRAM
+                      <div key={prog.programId} id={`program-${prog.programId}`} className={`profile-program-card${isComplete ? " is-complete" : ""}`}>
+                        {/* Header: title + progress ring */}
+                        <div className="pp-head">
+                          <div className="pp-head-main">
+                            <span className={`pp-status${isComplete ? " is-complete" : ""}`}>
+                              <span className="pp-status-dot" aria-hidden="true" />
+                              {isComplete ? "Completed" : statusLabel}
+                            </span>
+                            <h3 className="pp-title">{prog.programName}</h3>
+                            <div className="pp-meta">
+                              <span>
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2" /><path d="M16 2.5v4M8 2.5v4M3 10h18" /></svg>
+                                {prog.schedule}
                               </span>
-                              <span style={{ backgroundColor: prog.percentage === 100 ? "rgba(16, 185, 129, 0.15)" : "rgba(154, 123, 26, 0.12)", color: prog.percentage === 100 ? "#065F46" : "#9A7B1A", fontSize: "12px", fontWeight: 700, padding: "3px 10px", borderRadius: "12px" }}>
-                                {(prog.badge || "Active Cohort").replace(/\s*•.*$/, "").trim() || "Active Cohort"}
+                              <span>
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+                                {prog.duration}
                               </span>
-                              {prog.percentage === 100 && (
-                                <span style={{ backgroundColor: "#D1FAE5", color: "#065F46", fontSize: "12px", fontWeight: 700, padding: "3px 10px", borderRadius: "12px" }}>
-                                  ✓ 100% Completed
-                                </span>
-                              )}
-                              <Link
-                                href={`/certificate?course=${encodeURIComponent(prog.programName)}&name=${encodeURIComponent(profile?.name || '')}`}
-                                style={{
-                                  backgroundColor: prog.percentage === 100 ? "#D97757" : "rgba(217, 119, 87, 0.12)",
-                                  color: prog.percentage === 100 ? "#FFFFFF" : "#D97757",
-                                  fontSize: "12px",
-                                  fontWeight: 700,
-                                  padding: "3px 12px",
-                                  borderRadius: "12px",
-                                  textDecoration: "none",
-                                  display: "inline-flex",
-                                  alignItems: "center",
-                                  gap: "5px",
-                                  boxShadow: prog.percentage === 100 ? "0 2px 8px rgba(217, 119, 87, 0.3)" : "none",
-                                  transition: "transform 0.15s ease",
-                                }}
-                              >
-                                <span>{prog.percentage === 100 ? "🎓 View Completion Badge →" : "Preview Badge ↗"}</span>
-                              </Link>
-                            </div>
-
-                            <h3 style={{ fontSize: "24px", fontWeight: 800, margin: "0 0 8px", color: "#1A1A1A" }}>
-                              {prog.programName}
-                            </h3>
-
-                            <div style={{ display: "flex", gap: "20px", flexWrap: "wrap", fontSize: "13px", color: "rgba(26, 26, 26, 0.65)" }}>
-                              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9A7B1A" strokeWidth="2"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>
-                                <span>{prog.schedule}</span>
-                              </div>
-                              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9A7B1A" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></svg>
-                                <span>{prog.duration}</span>
-                              </div>
                             </div>
                           </div>
 
-                          {/* Circular Progress Widget in Same Row */}
-                          <div
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              gap: "14px",
-                              backgroundColor: "#F8FAFC",
-                              border: "1px solid #E2E8F0",
-                              borderRadius: "14px",
-                              padding: "10px 18px",
-                              flexShrink: 0,
-                              boxShadow: "0 1px 3px rgba(0, 0, 0, 0.02)",
-                            }}
-                          >
-                            <div style={{ position: "relative", width: "52px", height: "52px", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                              <svg width="52" height="52" viewBox="0 0 52 52" style={{ transform: "rotate(-90deg)" }}>
+                          <div className="pp-progress" aria-label={`${prog.percentage}% complete`}>
+                            <div className="pp-ring">
+                              <svg width="60" height="60" viewBox="0 0 60 60" aria-hidden="true">
+                                <circle cx="30" cy="30" r="25" fill="none" stroke="#EEEAE1" strokeWidth="5" />
                                 <circle
-                                  cx="26"
-                                  cy="26"
-                                  r="21"
-                                  fill="transparent"
-                                  stroke="#E2E8F0"
-                                  strokeWidth="4.5"
-                                />
-                                <circle
-                                  cx="26"
-                                  cy="26"
-                                  r="21"
-                                  fill="transparent"
-                                  stroke={prog.percentage === 100 ? "#10B981" : "#9A7B1A"}
-                                  strokeWidth="4.5"
-                                  strokeDasharray={131.95}
-                                  strokeDashoffset={131.95 * (1 - (prog.percentage || 0) / 100)}
+                                  cx="30"
+                                  cy="30"
+                                  r="25"
+                                  fill="none"
+                                  stroke={isComplete ? "#2F8F4E" : "#9A7B1A"}
+                                  strokeWidth="5"
                                   strokeLinecap="round"
+                                  strokeDasharray={157.08}
+                                  strokeDashoffset={157.08 * (1 - (prog.percentage || 0) / 100)}
+                                  transform="rotate(-90 30 30)"
                                   style={{ transition: "stroke-dashoffset 0.6s ease" }}
                                 />
                               </svg>
-                              <div
-                                style={{
-                                  position: "absolute",
-                                  fontSize: "12px",
-                                  fontWeight: 800,
-                                  color: prog.percentage === 100 ? "#10B981" : "#0F172A",
-                                  letterSpacing: "-0.02em",
-                                }}
-                              >
-                                {prog.percentage}%
-                              </div>
+                              <span>{prog.percentage}%</span>
                             </div>
-
-                            <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                              <span style={{ fontSize: "13px", fontWeight: 700, color: "#0F172A", lineHeight: 1.2 }}>
-                                {prog.completedCount} of {prog.totalModules} Modules
-                              </span>
-                              <span style={{ fontSize: "11px", fontWeight: 600, color: "#64748B" }}>
-                                {prog.percentage === 100 ? "✓ All Complete" : `${prog.totalModules - prog.completedCount} remaining`}
-                              </span>
+                            <div className="pp-progress-text">
+                              <b>{prog.completedCount} of {prog.totalModules} modules</b>
+                              <small>{isComplete ? "All modules complete" : `${prog.totalModules - prog.completedCount} remaining`}</small>
                             </div>
                           </div>
                         </div>
 
-                        {/* Modules Breakdown List - Compact Style */}
-                        <div>
-                          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", margin: "0 0 18px", flexWrap: "wrap", gap: "12px" }}>
-                            <div>
-                              <h4 style={{ fontSize: "18px", fontWeight: 800, margin: "0 0 4px", color: "#0F172A" }}>
-                                Curriculum Modules &amp; Status
-                              </h4>
-                              <p style={{ margin: 0, fontSize: "13px", color: "#64748B", fontWeight: 400 }}>
-                                (Updated by Admin)
-                              </p>
+                        {/* Certificate row */}
+                        {cert ? (
+                          <div className="pp-cert is-ready">
+                            <span className="pp-cert-icon" aria-hidden="true">
+                              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="9" r="6" /><path d="m8.5 14-1.5 8 5-3 5 3-1.5-8" /></svg>
+                            </span>
+                            <div className="pp-cert-text">
+                              <b>Certificate earned</b>
+                              <small>Issued {formatIssueMonth(cert.issuedAt)}</small>
+                              <span className="pp-cert-id">
+                                <span>Credential ID <code>{cert.credentialId}</code></span>
+                                <button
+                                  type="button"
+                                  className="pp-copy-btn"
+                                  onClick={() => copyCredentialId(cert.credentialId)}
+                                  aria-label={copiedCredential === cert.credentialId ? "Credential ID copied" : "Copy Credential ID"}
+                                  title="Copy Credential ID"
+                                >
+                                  {copiedCredential === cert.credentialId ? (
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+                                  ) : (
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
+                                  )}
+                                </button>
+                              </span>
                             </div>
+                            <div className="pp-cert-actions">
+                              <Link href={certHref} className="profile-secondary-btn is-small">Show credential</Link>
+                              <a href={linkedInAddUrl(cert)} target="_blank" rel="noreferrer" className="profile-secondary-btn is-small is-accent">
+                                Add to LinkedIn
+                              </a>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="pp-cert">
+                            <span className="pp-cert-icon" aria-hidden="true">
+                              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="9" r="6" /><path d="m8.5 14-1.5 8 5-3 5 3-1.5-8" /></svg>
+                            </span>
+                            <div className="pp-cert-text">
+                              <b>Certificate</b>
+                              <small>{isComplete ? "Being issued. Refresh in a moment." : "Issued automatically when you complete all modules."}</small>
+                            </div>
+                            <Link href={certHref} className="profile-text-link">
+                              Preview
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                            </Link>
+                          </div>
+                        )}
 
-                            {prog.modules && prog.modules.some((m: { subtopics?: string[] }) => (m.subtopics || []).length > 0) && (
+                        {/* Curriculum timeline */}
+                        <div>
+                          <div className="pp-curr-head">
+                            <div>
+                              <h4>Curriculum</h4>
+                              <div className="pp-legend">
+                                <span><span className="pm-icon is-done" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" /><path d="m7.5 12.5 3 3 6-6.5" /></svg></span>Completed</span>
+                                <span><span className="pm-icon is-current" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 6.5a5.5 5.5 0 0 1 0 11z" /></svg></span>In progress</span>
+                                <span><span className="pm-icon is-upcoming" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /></svg></span>Upcoming</span>
+                              </div>
+                            </div>
+                            {hasAnySubtopics && (
                               <button
                                 type="button"
-                                onClick={() => toggleAllModulesForProgram(prog.modules, prog.programId)}
-                                style={{
-                                  background: "#FFFFFF",
-                                  border: "1px solid #CBD5E1",
-                                  color: "#0F172A",
-                                  fontSize: "13px",
-                                  fontWeight: 600,
-                                  padding: "8px 16px",
-                                  borderRadius: "8px",
-                                  cursor: "pointer",
-                                  display: "inline-flex",
-                                  alignItems: "center",
-                                  gap: "8px",
-                                  boxShadow: "0 1px 2px rgba(0, 0, 0, 0.04)",
-                                  transition: "all 0.15s ease",
-                                }}
-                                onMouseEnter={(e) => {
-                                  e.currentTarget.style.backgroundColor = "#F8FAFC";
-                                  e.currentTarget.style.borderColor = "#94A3B8";
-                                }}
-                                onMouseLeave={(e) => {
-                                  e.currentTarget.style.backgroundColor = "#FFFFFF";
-                                  e.currentTarget.style.borderColor = "#CBD5E1";
-                                }}
+                                className="profile-secondary-btn is-small"
+                                onClick={() => toggleAllModulesForProgram(modules, prog.programId)}
                               >
-                                <svg
-                                  width="14"
-                                  height="14"
-                                  viewBox="0 0 24 24"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="2.5"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  style={{
-                                    transform: prog.modules.every((m: { id: string }) => Boolean(expandedModules[`${prog.programId}_${m.id}`]))
-                                      ? "rotate(180deg)"
-                                      : "rotate(0deg)",
-                                    transition: "transform 0.2s ease",
-                                  }}
-                                >
-                                  <polyline points="6 9 12 15 18 9" />
-                                </svg>
-                                <span>
-                                  {prog.modules.every((m: { id: string }) => Boolean(expandedModules[`${prog.programId}_${m.id}`]))
-                                    ? "Collapse All Submodules"
-                                    : "Expand All Submodules"}
-                                </span>
+                                {allExpanded ? "Collapse all" : "Expand all"}
                               </button>
                             )}
                           </div>
 
-                          {/* Compact Module List Container */}
-                          <div
-                            style={{
-                              border: "1px solid #E2E8F0",
-                              borderRadius: "14px",
-                              overflow: "hidden",
-                              backgroundColor: "#FFFFFF",
-                              boxShadow: "0 1px 3px rgba(0, 0, 0, 0.03)",
-                            }}
-                          >
-                            {prog.modules.map((m: { id: string; title: string; isCompleted: boolean; subtopics?: string[] }, mIdx: number) => {
+                          <ol className="pm-list">
+                            {modules.map((m, mIdx) => {
                               const moduleKey = `${prog.programId}_${m.id}`;
                               const hasSubtopics = Boolean(m.subtopics && m.subtopics.length > 0);
                               const isExpanded = Boolean(expandedModules[moduleKey]);
-                              const isLast = mIdx === prog.modules.length - 1;
-
-                              // Format module number (e.g., "01", "02")
+                              const status = m.isCompleted ? "done" : mIdx === currentIdx ? "current" : "upcoming";
+                              const statusText = status === "done" ? "Completed" : status === "current" ? "In progress" : "Upcoming";
                               const rawDigits = String(m.id).replace(/[^0-9]/g, "");
                               const moduleNumber = rawDigits ? rawDigits.padStart(2, "0") : String(mIdx + 1).padStart(2, "0");
 
-                              return (
-                                <div
-                                  key={m.id}
-                                  style={{
-                                    borderBottom: isLast ? "none" : "1px solid #E2E8F0",
-                                  }}
-                                >
-                                  <div
-                                    onClick={() => {
-                                      if (hasSubtopics) {
-                                        toggleModuleSubtopics(moduleKey);
-                                      }
-                                    }}
-                                    style={{
-                                      display: "flex",
-                                      alignItems: "center",
-                                      justifyContent: "space-between",
-                                      padding: "16px 22px",
-                                      gap: "16px",
-                                      cursor: hasSubtopics ? "pointer" : "default",
-                                      backgroundColor: isExpanded ? "#FAFAFA" : "#FFFFFF",
-                                      transition: "background-color 0.15s ease",
-                                    }}
-                                    onMouseEnter={(e) => {
-                                      if (hasSubtopics && !isExpanded) {
-                                        e.currentTarget.style.backgroundColor = "#F8FAFC";
-                                      }
-                                    }}
-                                    onMouseLeave={(e) => {
-                                      if (!isExpanded) {
-                                        e.currentTarget.style.backgroundColor = "#FFFFFF";
-                                      }
-                                    }}
-                                  >
-                                    {/* Left: MODULE 01 and Title */}
-                                    <div
-                                      style={{
-                                        display: "flex",
-                                        alignItems: "center",
-                                        gap: "24px",
-                                        flex: 1,
-                                        minWidth: 0,
-                                      }}
-                                    >
-                                      <span
-                                        style={{
-                                          fontSize: "12px",
-                                          fontWeight: 700,
-                                          color: "#94A3B8",
-                                          textTransform: "uppercase",
-                                          letterSpacing: "0.05em",
-                                          minWidth: "85px",
-                                          flexShrink: 0,
-                                        }}
-                                      >
-                                        MODULE {moduleNumber}
-                                      </span>
-
-                                      <span
-                                        style={{
-                                          fontSize: "15px",
-                                          fontWeight: 700,
-                                          color: "#0F172A",
-                                          lineHeight: 1.4,
-                                        }}
-                                      >
-                                        {m.title}
-                                      </span>
-                                    </div>
-
-                                    {/* Right: Status Pill and Chevron */}
-                                    <div
-                                      style={{
-                                        display: "flex",
-                                        alignItems: "center",
-                                        gap: "16px",
-                                        flexShrink: 0,
-                                      }}
-                                    >
-                                      {m.isCompleted ? (
-                                        <span
-                                          style={{
-                                            backgroundColor: "#F0FDF4",
-                                            border: "1px solid #BBF7D0",
-                                            color: "#15803D",
-                                            fontSize: "10px",
-                                            fontWeight: 700,
-                                            padding: "2.5px 8px",
-                                            borderRadius: "9999px",
-                                            display: "inline-flex",
-                                            alignItems: "center",
-                                            gap: "4px",
-                                            lineHeight: 1.2,
-                                          }}
-                                        >
-                                          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                                            <polyline points="20 6 9 17 4 12" />
-                                          </svg>
-                                          <span>Done</span>
-                                        </span>
-                                      ) : (
-                                        <span
-                                          style={{
-                                            backgroundColor: "#F1F5F9",
-                                            border: "1px solid #E2E8F0",
-                                            color: "#475569",
-                                            fontSize: "10px",
-                                            fontWeight: 700,
-                                            padding: "2.5px 8px",
-                                            borderRadius: "9999px",
-                                            display: "inline-flex",
-                                            alignItems: "center",
-                                            gap: "5px",
-                                            lineHeight: 1.2,
-                                          }}
-                                        >
-                                          <span
-                                            style={{
-                                              width: "5px",
-                                              height: "5px",
-                                              borderRadius: "50%",
-                                              backgroundColor: "#94A3B8",
-                                              display: "inline-block",
-                                            }}
-                                          />
-                                          <span>In Progress</span>
-                                        </span>
-                                      )}
-
-                                      {hasSubtopics ? (
-                                        <svg
-                                          width="18"
-                                          height="18"
-                                          viewBox="0 0 24 24"
-                                          fill="none"
-                                          stroke="#94A3B8"
-                                          strokeWidth="2.5"
-                                          strokeLinecap="round"
-                                          strokeLinejoin="round"
-                                          style={{
-                                            transform: isExpanded ? "rotate(180deg)" : "rotate(0deg)",
-                                            transition: "transform 0.2s ease",
-                                            flexShrink: 0,
-                                          }}
-                                        >
-                                          <polyline points="6 9 12 15 18 9" />
-                                        </svg>
-                                      ) : (
-                                        <div style={{ width: "18px" }} />
-                                      )}
-                                    </div>
-                                  </div>
-
-                                  {/* Submodules Accordion Section */}
-                                  {hasSubtopics && isExpanded && (
-                                    <div
-                                      style={{
-                                        backgroundColor: "#F8FAFC",
-                                        borderTop: "1px solid #E2E8F0",
-                                        padding: "16px 24px 20px 48px",
-                                        display: "flex",
-                                        flexDirection: "column",
-                                        gap: "10px",
-                                      }}
-                                    >
-                                      <div
-                                        style={{
-                                          fontSize: "11px",
-                                          fontWeight: 700,
-                                          color: "#64748B",
-                                          textTransform: "uppercase",
-                                          letterSpacing: "0.05em",
-                                          marginBottom: "2px",
-                                        }}
-                                      >
-                                        Submodules &amp; Syllabus Coverage ({m.subtopics!.length})
-                                      </div>
-
-                                      <div
-                                        style={{
-                                          display: "grid",
-                                          gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
-                                          gap: "8px",
-                                        }}
-                                      >
-                                        {m.subtopics!.map((sub: string, sIdx: number) => (
-                                          <div
-                                            key={sIdx}
-                                            style={{
-                                              display: "flex",
-                                              alignItems: "center",
-                                              gap: "10px",
-                                              backgroundColor: "#FFFFFF",
-                                              border: "1px solid #E2E8F0",
-                                              borderRadius: "8px",
-                                              padding: "8px 12px",
-                                              fontSize: "13px",
-                                              color: "#1E293B",
-                                              boxShadow: "0 1px 2px rgba(0, 0, 0, 0.02)",
-                                            }}
-                                          >
-                                            <span
-                                              style={{
-                                                width: "6px",
-                                                height: "6px",
-                                                borderRadius: "50%",
-                                                backgroundColor: m.isCompleted ? "#10B981" : "#94A3B8",
-                                                flexShrink: 0,
-                                              }}
-                                            />
-                                            <span style={{ fontWeight: 500, lineHeight: 1.35 }}>{sub}</span>
-                                          </div>
-                                        ))}
-                                      </div>
-                                    </div>
+                              const rowInner = (
+                                <>
+                                  <span className={`pm-icon is-${status}`} title={statusText}>
+                                    {status === "done" && (
+                                      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" /><path d="m7.5 12.5 3 3 6-6.5" /></svg>
+                                    )}
+                                    {status === "current" && (
+                                      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 6.5a5.5 5.5 0 0 1 0 11z" /></svg>
+                                    )}
+                                    {status === "upcoming" && (
+                                      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /></svg>
+                                    )}
+                                    <span className="sr-only">{statusText}: </span>
+                                  </span>
+                                  <span className="pm-num">Module {moduleNumber}</span>
+                                  <span className="pm-title">{m.title}</span>
+                                  {status === "current" && <span className="pm-now">Now</span>}
+                                  {hasSubtopics && (
+                                    <svg className="pm-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
                                   )}
-                                </div>
+                                </>
+                              );
+
+                              return (
+                                <li key={m.id} className={`pm-row is-${status}${isExpanded ? " is-open" : ""}`}>
+                                  {hasSubtopics ? (
+                                    <button
+                                      type="button"
+                                      className="pm-head"
+                                      aria-expanded={isExpanded}
+                                      onClick={() => toggleModuleSubtopics(moduleKey)}
+                                    >
+                                      {rowInner}
+                                    </button>
+                                  ) : (
+                                    <div className="pm-head">{rowInner}</div>
+                                  )}
+
+                                  {hasSubtopics && isExpanded && (
+                                    <ul className="pm-subs">
+                                      {m.subtopics!.map((sub: string, sIdx: number) => (
+                                        <li key={sIdx}>{sub}</li>
+                                      ))}
+                                    </ul>
+                                  )}
+                                </li>
                               );
                             })}
-                          </div>
+                          </ol>
                         </div>
                       </div>
                     );
                   })
+
                 )}
               </div>
             )}
+              </section>
+            </div>
 
           </>
         )}

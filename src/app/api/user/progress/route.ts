@@ -4,6 +4,7 @@ import User from '@/models/User';
 import ProgramProgress from '@/models/ProgramProgress';
 import { getOrSeedPrograms } from '@/lib/programService';
 import { PROGRAMS } from '@/lib/programsData';
+import { issueCertificate, type IssuedCertificate } from '@/lib/certificates';
 
 export const dynamic = 'force-dynamic';
 
@@ -89,9 +90,11 @@ export async function GET(req: Request) {
     }
 
     const progressMap: Record<string, string[]> = {};
+    const progressUpdatedAt: Record<string, Date> = {};
     allProgress.forEach(p => {
       if (p?.programId) {
         progressMap[p.programId] = p.completedModules || [];
+        if (p.updatedAt) progressUpdatedAt[p.programId] = p.updatedAt;
       }
     });
 
@@ -141,11 +144,32 @@ export async function GET(req: Request) {
       };
     });
 
+    // Issue (or fetch the stored) certificate for every completed program.
+    const programsWithCertificates = await Promise.all(
+      enrichedPrograms.map(async (prog: (typeof enrichedPrograms)[number]) => {
+        let certificate: IssuedCertificate | null = null;
+        if (prog.isCompleted) {
+          try {
+            certificate = await issueCertificate({
+              userId: user._id,
+              recipientName: user.name,
+              programId: prog.programId,
+              programName: prog.programName,
+              completedAt: progressUpdatedAt[prog.programId],
+            });
+          } catch (certErr) {
+            console.error('Certificate issue error:', certErr);
+          }
+        }
+        return { ...prog, certificate };
+      })
+    );
+
     return NextResponse.json({
       userName: user.name,
       userEmail: user.email,
       role: user.role || 'student',
-      programs: enrichedPrograms
+      programs: programsWithCertificates
     }, { status: 200 });
   } catch (error) {
     console.error('User progress GET error:', error);

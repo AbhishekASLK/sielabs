@@ -589,99 +589,74 @@ export default function Home() {
       </header>
 
       {/* ── SECTION 1: HERO (Welcome to SieLabs) ── */}
-      <section style={{ padding: '84px 0 64px', position: 'relative' }}>
-        <div className="container">
-          <div style={{ maxWidth: '780px' }} className="reveal">
-            <h1 style={{
-              fontFamily: 'var(--font-serif)',
-              fontSize: 'clamp(42px, 5.2vw, 64px)',
-              lineHeight: 1.12,
-              letterSpacing: '-0.025em',
-              color: 'var(--text)',
-              fontWeight: 400,
-              marginBottom: '20px'
-            }}>
-              Welcome to SieLabs
+      <section className="hh">
+        <div className="container hh-grid">
+          <div className="hh-copy reveal">
+            <a href="/programs/python-ml/index.html" className="hh-announce">
+              <span className="hh-announce-tag"><span className="hh-live" aria-hidden="true" />New batch</span>
+              <span className="hh-announce-text">Python with Machine Learning · Demo class 26 Dec</span>
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </a>
+
+            <h1 className="hh-title">
+              Welcome to <span>SieLabs</span>
             </h1>
-            <p style={{
-              color: 'var(--text-muted)',
-              fontSize: '17px',
-              lineHeight: 1.7,
-              maxWidth: '680px',
-              marginBottom: '36px',
-              fontWeight: 400,
-            }}>
+            <p className="hh-desc">
               Learn to build practical software, systems architectures, and open source with intention.
               Hands-on cohorts, deep code walkthroughs, and production use cases from experienced maintainers.
             </p>
-            <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', alignItems: 'center' }}>
-              <button
-                type="button"
-                onClick={() => setIsInquiryModalOpen(true)}
-                className="btn-primary"
-                style={{ cursor: 'pointer' }}
-              >
+
+            <div className="hh-actions">
+              <button type="button" onClick={() => setIsInquiryModalOpen(true)} className="btn-primary hh-btn">
                 Get started
               </button>
-              <a href="/programs/index.html" className="btn-secondary">
+              <a href="/programs/index.html" className="btn-secondary hh-btn">
                 Explore Programs
               </a>
             </div>
+
+            <ul className="hh-proof">
+              <li>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
+                In-person cohorts in Pune
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5" /></svg>
+                Real open-source PRs
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6" /><path d="m8.5 14-1.5 8 5-3 5 3-1.5-8" /></svg>
+                Verified certificate
+              </li>
+            </ul>
           </div>
-        </div>
-      </section>
 
-      {/* ── SECTION 2: "DIVE INTO A TRACK" (Mirroring Claude Academy's 3-Card Grid) ── */}
-      <section id="tracks" style={{ padding: '40px 0 88px' }}>
-        <div className="container">
-          <h2 style={{
-            fontFamily: 'var(--font-serif)',
-            fontSize: '32px',
-            color: 'var(--text)',
-            fontWeight: 400,
-            marginBottom: '24px',
-            letterSpacing: '-0.02em',
-          }}>
-            Dive into a track
-          </h2>
+          {/* Featured program visual */}
+          <a href="/programs/python-ml/index.html" className="hh-visual reveal" aria-label="Featured program: Python with Machine Learning">
+            <div className="hh-frame">
+              <img src="/programs/python-ml/python_ml_thumbnail.png" alt="" />
+            </div>
 
-          <div className="claude-tracks-grid reveal">
-            {/* Card 1: Python with Machine Learning */}
-            <a href="programs/python-ml/index.html" className="claude-track-card">
-              <div className="claude-window-preview" style={{ padding: 0, height: '220px' }}>
-                <img
-                  src="/programs/python-ml/python_ml_thumbnail.png"
-                  alt="Python with Machine Learning"
-                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                />
-                <span className="card-badge card-badge-ongoing">Active Cohort</span>
-              </div>
-              <div className="claude-track-body">
-                <h3 className="claude-track-title">Python with Machine Learning</h3>
-                <p className="claude-track-desc">
-                  Start from Python fundamentals and grow into Machine Learning, PyTorch, FastAPI deployment, and Generative AI (LLMs &amp; RAG). Active cohort • Sat, Sun, Tue &amp; Wed.
-                </p>
-              </div>
-            </a>
+            <div className="hh-chip hh-chip-top">
+              <span className="hh-chip-icon is-green" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="2" /><path d="M16 2.5v4M8 2.5v4M3 10h18" /></svg>
+              </span>
+              <span>
+                <b>Enrolling now</b>
+                <small>Sat, Sun, Tue &amp; Wed · 4 months</small>
+              </span>
+            </div>
 
-            {/* Card 2: Open Source Mindset */}
-            <a href="programs/open-source/index.html" className="claude-track-card">
-              <div className="claude-window-preview" style={{ padding: 0, height: '220px' }}>
-                <img
-                  src="/programs/open-source/static/opensource_thumbnail.jpg"
-                  alt="Open Source Mindset"
-                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                />
-                <span className="card-badge card-badge-completed">Archive</span>
-              </div>
-              <div className="claude-track-body">
-                <h3 className="claude-track-title">Open Source Mindset</h3>
-                <p className="claude-track-desc">
-                  Master Git, GitHub, and reverse engineering real-world codebases to write test suites and merge pull requests into global repositories. Archive • Completed Cohort.
-                </p>
-              </div>
-            </a>
-          </div>
+            <div className="hh-chip hh-chip-bottom">
+              <span className="hh-chip-icon is-gold" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2.5 4.5 5.5v6c0 4.6 3.2 8.7 7.5 10 4.3-1.3 7.5-5.4 7.5-10v-6L12 2.5Z" /><path d="m8.6 12.2 2.4 2.4 4.6-4.8" /></svg>
+              </span>
+              <span>
+                <b>14 modules</b>
+                <small>Python → ML → GenAI</small>
+              </span>
+            </div>
+          </a>
         </div>
       </section>
 
