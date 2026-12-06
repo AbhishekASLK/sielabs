@@ -620,6 +620,38 @@ header nav {
 }
 
 /* Expand All switch */
+.learn-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.pdf-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color .2s, color .2s;
+}
+
+.pdf-btn:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+@media (max-width: 520px) {
+  .learn-actions { gap: 12px; }
+  .pdf-btn { padding: 6px 10px; font-size: 12px; }
+}
+
 .expand-toggle {
   display: inline-flex;
   align-items: center;

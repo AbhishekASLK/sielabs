@@ -430,6 +430,24 @@
         const expandLabel = document.getElementById('expandAllLabel');
         SieCurriculum.initCurriculum(curriculumList, expandToggle, expandLabel);
 
+        // Admins: download the curriculum as a printable PDF checklist with empty tick boxes
+        if (localStorage.getItem('user_role') === 'admin') {
+            const actions = document.createElement('div');
+            actions.className = 'learn-actions';
+            const pdfBtn = document.createElement('button');
+            pdfBtn.type = 'button';
+            pdfBtn.className = 'pdf-btn';
+            pdfBtn.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Download PDF';
+            pdfBtn.addEventListener('click', () => SieCurriculum.printChecklist(curriculumList, document.querySelectorAll('.locked-row'), {
+                title: 'Python with Machine Learning',
+                subtitle: 'Curriculum checklist · tick each topic as you complete it',
+                fileName: 'python-ml-checklist'
+            }));
+            const toggleWrap = expandToggle.closest('.expand-toggle');
+            toggleWrap.parentNode.insertBefore(actions, toggleWrap);
+            actions.append(pdfBtn, toggleWrap);
+        }
+
         // Scroll reveal
         const revealEls = document.querySelectorAll('.reveal');
         const observer = new IntersectionObserver(entries => {
