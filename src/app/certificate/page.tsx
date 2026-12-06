@@ -25,7 +25,7 @@ function getCertCopy(course: string) {
   if (/python/i.test(course) && /machine learning/i.test(course)) {
     return {
       lead: 'has successfully completed the four-month, in-person program',
-      scope: '14 modules · Python foundations, OOP, concurrency, SQL, NumPy, Pandas & Matplotlib · Machine Learning & GenAI',
+      scope: '6 modules · Computer fundamentals, Python, SQL & databases, Data Science · Machine Learning & GenAI',
     };
   }
   return { lead: 'has successfully completed the program', scope: '' };

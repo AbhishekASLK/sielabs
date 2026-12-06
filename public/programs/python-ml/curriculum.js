@@ -76,8 +76,9 @@
     return (modules || []).reduce(function (sum, m) { return sum + ((m.subtopics || []).length); }, 0);
   }
 
-  function summaryText(modules) {
-    var mods = (modules || []).length;
+  // lockedCount: modules listed on the page as locked (not part of the module data)
+  function summaryText(modules, lockedCount) {
+    var mods = (modules || []).length + (lockedCount || 0);
     var topics = countTopics(modules);
     return mods + ' modules' + (topics ? ' · ' + topics + ' topics' : '');
   }

@@ -652,7 +652,7 @@ export default function Home() {
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2.5 4.5 5.5v6c0 4.6 3.2 8.7 7.5 10 4.3-1.3 7.5-5.4 7.5-10v-6L12 2.5Z" /><path d="m8.6 12.2 2.4 2.4 4.6-4.8" /></svg>
               </span>
               <span>
-                <b>14 modules</b>
+                <b>6 modules</b>
                 <small>Python → ML → GenAI</small>
               </span>
             </div>

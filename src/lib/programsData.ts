@@ -23,20 +23,33 @@ export const PROGRAMS: ProgramDefinition[] = [
     duration: '4 Months',
     link: '/programs/python-ml/index.html',
     modules: [
-      { id: '01', title: 'Inside the Machine', subtopics: [] },
-      { id: '02', title: 'Language Fundamentals', subtopics: [] },
-      { id: '03', title: 'Flow Control', subtopics: [] },
-      { id: '04', title: 'List, Tuple, Set, Dict', subtopics: [] },
-      { id: '05', title: 'Functions', subtopics: [] },
-      { id: '06', title: 'Problem Solving & Logic Building', subtopics: [] },
-      { id: '07', title: 'Object Oriented Programming', subtopics: [] },
-      { id: '08', title: 'File Handling', subtopics: [] },
-      { id: '09', title: 'Exception Handling', subtopics: [] },
-      { id: '10', title: 'Decorators & Generators', subtopics: [] },
-      { id: '11', title: 'Concurrency: Threads, Processes & the GIL', subtopics: [] },
-      { id: '12', title: 'Modules, Packages & Virtual Environments', subtopics: [] },
-      { id: '13', title: 'SQL & Databases', subtopics: [] },
-      { id: '14', title: 'Python Libraries: NumPy, Pandas, Matplotlib', subtopics: [] }
+      {
+        id: '01',
+        title: 'Inside the Machine',
+        subtopics: [
+          'Computer Architecture (Harvard & Von Neumann)',
+          'How an Operating System Boots',
+          'Why Computers Use Binary',
+          'How Programs Run'
+        ]
+      },
+      {
+        id: '02',
+        title: 'Python Language',
+        subtopics: [
+          'Language Fundamentals',
+          'Flow Control',
+          'List, Tuple, Set, Dict',
+          'Functions',
+          'Problem Solving & Logic Building',
+          'Object Oriented Programming',
+          'Decorators & Generators',
+          'File Handling',
+          'Exception Handling',
+          'Concurrency (Threads, Processes & the GIL)',
+          'Modules, Packages & Virtual Environments'
+        ]
+      }
     ]
   },
   {

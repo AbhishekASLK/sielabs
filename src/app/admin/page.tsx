@@ -451,6 +451,44 @@ export default function AdminPage() {
     });
   };
 
+  // Replace this program's modules & subtopics with the defaults in src/lib/programsData.ts
+  const handleSyncDefaults = (targetProgramId: string) => {
+    const def = DEFAULT_PROGRAMS.find(p => p.id === targetProgramId);
+    if (!def) {
+      showToast("No default curriculum defined for this program", "error");
+      return;
+    }
+    const topicCount = def.modules.reduce((n, m) => n + (m.subtopics || []).length, 0);
+    setConfirmModal({
+      isOpen: true,
+      title: `Sync ${def.title} curriculum?`,
+      description: `This replaces the current modules and subtopics with the default curriculum (${def.modules.length} modules, ${topicCount} subtopics). Manual edits made here will be overwritten. Completed-module progress is kept by module number.`,
+      confirmText: "Sync defaults",
+      confirmVariant: "primary",
+      onConfirm: async () => {
+        try {
+          const admin = getAdminUser();
+          const res = await fetch("/api/admin/programs/modules", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json", "x-admin-user": admin },
+            body: JSON.stringify({ adminUser: admin, programId: targetProgramId })
+          });
+          const data = await res.json();
+          if (res.ok) {
+            showToast(data.message || "Curriculum synced from defaults");
+            fetchPrograms();
+          } else {
+            showToast(data.message || "Failed to sync curriculum", "error");
+          }
+        } catch {
+          showToast("Network error while syncing curriculum", "error");
+        } finally {
+          setConfirmModal(null);
+        }
+      }
+    });
+  };
+
   // Update Module (Title and Subtopics)
   const handleUpdateModule = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1219,6 +1257,29 @@ export default function AdminPage() {
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>
               {!isMobile && <span>Export</span>}
             </button>
+
+            {adminTab === "curriculum" && (
+              <button
+                onClick={() => handleSyncDefaults(selectedCurriculumProgramId)}
+                title="Replace modules & subtopics with the default curriculum"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  padding: isMobile ? "8px 10px" : "8px 14px",
+                  borderRadius: "8px",
+                  border: "1px solid #E2E8F0",
+                  backgroundColor: "#FFFFFF",
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  color: "#0F172A",
+                  cursor: "pointer"
+                }}
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36" /><polyline points="21 3 21 9 15 9" /></svg>
+                {!isMobile && <span>Sync defaults</span>}
+              </button>
+            )}
 
             {adminTab !== "curriculum" && (
               <button

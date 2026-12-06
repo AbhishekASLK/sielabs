@@ -777,6 +777,10 @@ header nav {
   color: var(--text-muted);
 }
 
+/* locked rows: number in the same column as unlocked modules, lock where the chevron sits */
+.locked-row .lm-num { order: -1; }
+.locked-row .locked-icon { order: 3; min-width: 18px; justify-content: center; }
+
 .locked-meta {
   font-size: 13px;
   font-weight: 500;
