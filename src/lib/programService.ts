@@ -59,6 +59,22 @@ export async function getOrSeedPrograms(): Promise<ProgramDefinition[]> {
       }
     }
 
+    // One-time rename: the Generative AI topic now covers MCP as well
+    if (pythonMlDoc) {
+      let renamed = false;
+      for (const m of pythonMlDoc.modules || []) {
+        const idx = (m.subtopics || []).indexOf('Agents and Tool Calling');
+        if (idx !== -1) {
+          m.subtopics.set(idx, 'Agents, Tool Calling & MCP');
+          renamed = true;
+        }
+      }
+      if (renamed) {
+        pythonMlDoc.markModified('modules');
+        await pythonMlDoc.save();
+      }
+    }
+
     return dbPrograms.map(doc => ({
       id: doc.programId,
       title: doc.title,

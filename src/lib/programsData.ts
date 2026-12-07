@@ -106,7 +106,7 @@ export const PROGRAMS: ProgramDefinition[] = [
           'Prompt Engineering and LLM APIs',
           'Embeddings and Vector Databases',
           'RAG',
-          'Agents and Tool Calling',
+          'Agents, Tool Calling & MCP',
           'Fine-tuning and Open-Source Models',
           'Evaluation and Guardrails',
           'Building and Deploying GenAI Apps',
