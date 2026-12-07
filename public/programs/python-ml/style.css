@@ -831,6 +831,25 @@ header nav {
   background: none;
 }
 
+.lm-locked {
+  background:
+    repeating-linear-gradient(135deg, transparent 0 10px, rgba(154, 123, 26, 0.035) 10px 11px),
+    var(--bg-card-2);
+}
+
+.lm-locked .lm-title {
+  color: var(--text-muted);
+}
+
+.lm-locked .lm-num {
+  color: var(--text-dim) !important;
+}
+
+.lm-lock {
+  flex: none;
+  color: var(--text-dim);
+}
+
 .lm-static .lm-num {
   color: var(--gold);
 }

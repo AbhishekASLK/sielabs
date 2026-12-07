@@ -49,6 +49,69 @@ export const PROGRAMS: ProgramDefinition[] = [
           'Concurrency (Threads, Processes & the GIL)',
           'Modules, Packages & Virtual Environments'
         ]
+      },
+      {
+        id: '03',
+        title: 'SQL & Databases',
+        subtopics: [
+          'Database Basics',
+          'Keys and Constraints',
+          'SQL Queries',
+          'Aggregations',
+          'Joins',
+          'Subqueries and CTEs',
+          'Window Functions',
+          'Normalization',
+          'Indexes',
+          'Transactions and ACID',
+          'SQL with Python',
+          'LeetCode SQL Practice'
+        ]
+      },
+      {
+        id: '04',
+        title: 'Data Science',
+        subtopics: [
+          'Introduction to Data Science',
+          'Data Handling with NumPy and Pandas',
+          'Data Cleaning and Preparation',
+          'Data Visualization',
+          'Statistics and Probability',
+          'Hypothesis Testing and A/B Testing',
+          'Exploratory Data Analysis',
+          'Project: Customer Data Analysis Report'
+        ]
+      },
+      {
+        id: '05',
+        title: 'Machine Learning',
+        subtopics: [
+          'Introduction to Machine Learning',
+          'Data Preprocessing and Feature Engineering',
+          'Supervised Learning (Regression)',
+          'Supervised Learning (Classification)',
+          'Ensemble Methods',
+          'Unsupervised Learning',
+          'Model Evaluation and Tuning',
+          'Neural Networks Basics',
+          'Model Deployment',
+          'Project: Customer Churn Prediction'
+        ]
+      },
+      {
+        id: '06',
+        title: 'Generative AI',
+        subtopics: [
+          'How LLMs Work',
+          'Prompt Engineering and LLM APIs',
+          'Embeddings and Vector Databases',
+          'RAG',
+          'Agents and Tool Calling',
+          'Fine-tuning and Open-Source Models',
+          'Evaluation and Guardrails',
+          'Building and Deploying GenAI Apps',
+          'Project: Document Q&A Chatbot'
+        ]
       }
     ]
   },
