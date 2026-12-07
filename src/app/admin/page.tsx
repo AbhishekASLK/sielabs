@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PROGRAMS as DEFAULT_PROGRAMS, ProgramDefinition } from "@/lib/programsData";
 import { redirectToLogin, signOut } from "@/lib/clientAuth";
+import ProgramsOverview from "@/components/admin/ProgramsOverview";
+import UsersDirectory, { exportUsersCsv } from "@/components/admin/UsersDirectory";
 
 interface EnrolledProgramItem {
   programId: string;
@@ -40,18 +42,40 @@ export default function AdminPage() {
   // Users / Students state
   const [students, setStudents] = useState<StudentUser[]>([]);
   const [loadingStudents, setLoadingStudents] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedProgramFilter, setSelectedProgramFilter] = useState("all");
   const [userTypeFilter, setUserTypeFilter] = useState<"all" | "enrolled" | "unenrolled">("all");
 
   // Layout states (matching dashboard style)
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsedState] = useState<boolean>(() => {
+    try {
+      return typeof window !== "undefined" && localStorage.getItem("admin_sidebar_collapsed") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const setSidebarCollapsed = (v: boolean) => {
+    setSidebarCollapsedState(v);
+    try { localStorage.setItem("admin_sidebar_collapsed", v ? "1" : "0"); } catch { /* storage unavailable */ }
+  };
+
+  // Ctrl+B / Cmd+B toggles the sidebar (desktop)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b" && !(e.target as HTMLElement)?.closest?.("input, textarea, select, [contenteditable]")) {
+        e.preventDefault();
+        setSidebarCollapsedState(prev => {
+          const next = !prev;
+          try { localStorage.setItem("admin_sidebar_collapsed", next ? "1" : "0"); } catch { /* storage unavailable */ }
+          return next;
+        });
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const [adminTab, setAdminTab] = useState<"dashboard" | "programs" | "students" | "curriculum">("programs");
   const [isMobile, setIsMobile] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-  const [selectedInspectorStudent, setSelectedInspectorStudent] = useState<StudentUser | null>(null);
   const [selectedInspectorProgram, setSelectedInspectorProgram] = useState<ProgramDefinition | null>(null);
-  const [selectedRowIds, setSelectedRowIds] = useState<string[]>([]);
 
   // Curriculum Management states
   const [selectedCurriculumProgramId, setSelectedCurriculumProgramId] = useState<string>(DEFAULT_PROGRAMS[0].id);
@@ -285,18 +309,45 @@ export default function AdminPage() {
       if (res.ok) {
         showToast(`Unenrolled from ${programName}`);
         fetchStudents();
-        if (selectedInspectorStudent) {
-          setSelectedInspectorStudent(prev => prev ? {
-            ...prev,
-            enrolledPrograms: prev.enrolledPrograms.filter(ep => ep.programId !== programId)
-          } : null);
-        }
       } else {
         showToast(data.message || "Failed to unenroll", "error");
       }
     } catch {
       showToast("Network error while unenrolling", "error");
     }
+  };
+
+  const openEnrollFor = (email?: string) => {
+    if (email) setSelectedStudentForEnroll(email);
+    setIsEnrollModalOpen(true);
+  };
+
+  // Bulk enroll from the Users list: one request per user, then a single summary toast
+  const handleEnrollMany = async (emails: string[], programId: string) => {
+    const program = programs.find(p => p.id === programId);
+    let ok = 0;
+    let already = 0;
+    let failed = 0;
+    for (const email of emails) {
+      try {
+        const res = await fetch("/api/admin/enroll", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ studentIdentifier: email, programId })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) ok++;
+        else if (/already/i.test(data.message || "")) already++;
+        else failed++;
+      } catch {
+        failed++;
+      }
+    }
+    const parts = [`${ok} enrolled in ${program?.title || programId}`];
+    if (already) parts.push(`${already} already enrolled`);
+    if (failed) parts.push(`${failed} failed`);
+    showToast(parts.join(" · "), failed ? "error" : "success");
+    fetchStudents();
   };
 
   const handleUnenroll = (studentEmail: string, programId: string, programName: string) => {
@@ -665,33 +716,6 @@ export default function AdminPage() {
   const totalUsersCount = allNonAdminUsers.length;
   const enrolledLearnersCount = allNonAdminUsers.filter(s => (s.enrolledPrograms || []).length > 0).length;
   const normalUsersCount = totalUsersCount - enrolledLearnersCount;
-  const enrolledPercentage = totalUsersCount > 0 ? Math.round((enrolledLearnersCount / totalUsersCount) * 100) : 0;
-  const normalPercentage = 100 - enrolledPercentage;
-
-  // Filter users based on search, cohort, and account type
-  const filteredStudents = allNonAdminUsers.filter(s => {
-    const matchQuery =
-      s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      s.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (s.mobile && s.mobile.toLowerCase().includes(searchQuery.toLowerCase()));
-
-    if (!matchQuery) return false;
-
-    const isEnrolled = (s.enrolledPrograms || []).length > 0;
-
-    // Filter by Account Type
-    if (userTypeFilter === "enrolled" && !isEnrolled) return false;
-    if (userTypeFilter === "unenrolled" && isEnrolled) return false;
-
-    // Filter by Program Cohort
-    if (selectedProgramFilter === "unenrolled") {
-      if (isEnrolled) return false;
-    } else if (selectedProgramFilter !== "all") {
-      if (!(s.enrolledPrograms || []).some(ep => ep.programId === selectedProgramFilter)) return false;
-    }
-
-    return true;
-  });
 
   // Calculate Executive Stats
   const totalModulesCount = programs.reduce((acc, p) => acc + (p.modules?.length || 0), 0);
@@ -754,13 +778,6 @@ export default function AdminPage() {
     link.click();
     document.body.removeChild(link);
     showToast(`Exported ${activeCurriculumProgram.title} curriculum to CSV!`);
-  };
-
-  // Toggle row selection for table
-  const toggleRowSelect = (id: string) => {
-    setSelectedRowIds(prev =>
-      prev.includes(id) ? prev.filter(r => r !== id) : [...prev, id]
-    );
   };
 
   if (isLoadingAuth) {
@@ -860,6 +877,9 @@ export default function AdminPage() {
           transition: isMobile ? "transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)" : "width 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
           flexShrink: 0,
           borderRight: "1px solid rgba(255, 255, 255, 0.06)",
+          height: "100vh",
+          overflowY: "auto",
+          overflowX: "hidden",
           zIndex: isMobile ? 50 : 40,
           ...(isMobile ? {
             position: "fixed" as const,
@@ -875,10 +895,12 @@ export default function AdminPage() {
           {/* Top Brand Logo & Collapse Toggle */}
           <div
             style={{
-              padding: "20px 18px",
+              padding: (!isMobile && sidebarCollapsed) ? "16px 0 12px" : "20px 18px",
               display: "flex",
+              flexDirection: (!isMobile && sidebarCollapsed) ? "column" : "row",
+              gap: (!isMobile && sidebarCollapsed) ? "10px" : "0",
               alignItems: "center",
-              justifyContent: sidebarCollapsed ? "center" : "space-between",
+              justifyContent: (!isMobile && sidebarCollapsed) ? "center" : "space-between",
               borderBottom: "1px solid rgba(255, 255, 255, 0.06)"
             }}
           >
@@ -929,27 +951,41 @@ export default function AdminPage() {
             </Link>
 
             <button
-              onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-              title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              type="button"
+              onClick={() => (isMobile ? setMobileSidebarOpen(false) : setSidebarCollapsed(!sidebarCollapsed))}
+              title={isMobile ? "Close menu" : sidebarCollapsed ? "Expand sidebar (Ctrl+B)" : "Collapse sidebar (Ctrl+B)"}
+              aria-label={isMobile ? "Close menu" : sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-expanded={isMobile ? true : !sidebarCollapsed}
+              className="admin-sb-toggle"
               style={{
-                background: "transparent",
-                border: "none",
-                color: "#64748B",
+                width: "30px",
+                height: "30px",
+                background: "rgba(255, 255, 255, 0.04)",
+                border: "1px solid rgba(255, 255, 255, 0.08)",
+                color: "#94A3B8",
                 cursor: "pointer",
-                padding: "6px",
-                display: (isMobile || sidebarCollapsed) ? "none" : "flex",
+                padding: 0,
+                display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                borderRadius: "6px"
+                borderRadius: "8px",
+                flexShrink: 0,
+                transition: "background-color 0.15s ease, color 0.15s ease"
               }}
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="18" y1="6" x2="6" y2="6" />
-                <line x1="6" y1="6" x2="6" y2="18" />
-                <line x1="18" y1="6" x2="18" y2="18" />
-                <polyline points="10 10 6 6 10 2" />
-              </svg>
+              {isMobile ? (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              ) : (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <line x1="9" y1="3" x2="9" y2="21" />
+                  <polyline points={sidebarCollapsed ? "13 9 16 12 13 15" : "16 9 13 12 16 15"} />
+                </svg>
+              )}
             </button>
+            <style>{`.admin-sb-toggle:hover { background: rgba(255,255,255,0.1) !important; color: #FFFFFF !important; }`}</style>
           </div>
 
           {/* Primary Nav Menu */}
@@ -1120,22 +1156,22 @@ export default function AdminPage() {
           </Link>
 
           {/* User Profile Mini Bar */}
-          <div style={{ marginTop: "6px", paddingTop: "8px", borderTop: "1px solid rgba(255, 255, 255, 0.06)", display: "flex", alignItems: "center", justifyContent: (isMobile || !sidebarCollapsed) ? "space-between" : "center" }}>
+          <div style={{ marginTop: "6px", paddingTop: "8px", borderTop: "1px solid rgba(255, 255, 255, 0.06)", display: "flex", flexDirection: (isMobile || !sidebarCollapsed) ? "row" : "column", gap: (isMobile || !sidebarCollapsed) ? "0" : "8px", alignItems: "center", justifyContent: (isMobile || !sidebarCollapsed) ? "space-between" : "center" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <div style={{ width: "28px", height: "28px", borderRadius: "50%", backgroundColor: "#9A7B1A", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "12px", fontWeight: 800 }}>
-                A
+              <div style={{ width: "28px", height: "28px", borderRadius: "50%", backgroundColor: "#9A7B1A", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "12px", fontWeight: 800, flexShrink: 0 }} title={currentUser || "Admin"}>
+                {(currentUser || "A").trim().charAt(0).toUpperCase()}
               </div>
               {(isMobile || !sidebarCollapsed) && (
                 <div style={{ overflow: "hidden" }}>
-                  <p style={{ margin: 0, fontSize: "12px", fontWeight: 700, color: "#FFFFFF", whiteSpace: "nowrap" }}>
-                    Abhishek
+                  <p style={{ margin: 0, fontSize: "12px", fontWeight: 700, color: "#FFFFFF", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "140px" }}>
+                    {(currentUser || "Admin").split(" ")[0]}
                   </p>
                   <p style={{ margin: 0, fontSize: "10px", color: "#94A3B8" }}>Administrator</p>
                 </div>
               )}
             </div>
 
-            {(isMobile || !sidebarCollapsed) && (
+            {(
               <button
                 onClick={async () => {
                   await signOut();
@@ -1241,6 +1277,8 @@ export default function AdminPage() {
               onClick={() => {
                 if (adminTab === "curriculum") {
                   handleExportCurriculumCSV();
+                } else if (adminTab === "students") {
+                  exportUsersCsv(allNonAdminUsers, programs);
                 } else {
                   showToast("Exporting data to CSV...");
                 }
@@ -1311,919 +1349,46 @@ export default function AdminPage() {
           </div>
         </div>
 
-        {/* Filter Pills Toolbar (strictly for Users / Students Directory tab) */}
-        {adminTab === "students" && (
-          <div style={{ padding: isMobile ? "10px 12px" : "14px 32px", display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", borderBottom: "1px solid #F8FAFC", backgroundColor: "#FAFAF8" }}>
-            {/* Account Type Segmented Filter (All / Enrolled / Normal) */}
-            <div style={{ display: "inline-flex", backgroundColor: "#FFFFFF", borderRadius: "6px", border: "1px solid #E2E8F0", padding: "2px", gap: "2px", overflowX: "auto", maxWidth: "100%" }}>
-              <button
-                onClick={() => setUserTypeFilter("all")}
-                style={{
-                  padding: "5px 12px",
-                  borderRadius: "4px",
-                  border: "none",
-                  fontSize: "11px",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                  backgroundColor: userTypeFilter === "all" ? "#0F172A" : "transparent",
-                  color: userTypeFilter === "all" ? "#FFFFFF" : "#64748B",
-                  transition: "all 0.15s ease"
-                }}
-              >
-                All Users ({totalUsersCount})
-              </button>
-              <button
-                onClick={() => setUserTypeFilter("enrolled")}
-                style={{
-                  padding: "5px 12px",
-                  borderRadius: "4px",
-                  border: "none",
-                  fontSize: "11px",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                  backgroundColor: userTypeFilter === "enrolled" ? "#059669" : "transparent",
-                  color: userTypeFilter === "enrolled" ? "#FFFFFF" : "#64748B",
-                  transition: "all 0.15s ease"
-                }}
-              >
-                Enrolled Users ({enrolledLearnersCount})
-              </button>
-              <button
-                onClick={() => setUserTypeFilter("unenrolled")}
-                style={{
-                  padding: "5px 12px",
-                  borderRadius: "4px",
-                  border: "none",
-                  fontSize: "11px",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                  backgroundColor: userTypeFilter === "unenrolled" ? "#D97706" : "transparent",
-                  color: userTypeFilter === "unenrolled" ? "#FFFFFF" : "#64748B",
-                  transition: "all 0.15s ease"
-                }}
-              >
-                Normal Users ({normalUsersCount})
-              </button>
-            </div>
-
-            {/* Cohort Filter Selector (Custom Dropdown) */}
-            <div ref={cohortDropdownRef} style={{ position: "relative" }}>
-              <button
-                type="button"
-                onClick={() => setIsCohortDropdownOpen(prev => !prev)}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: "8px",
-                  padding: "6px 12px",
-                  borderRadius: "6px",
-                  border: isCohortDropdownOpen ? "1.5px solid #0F172A" : "1px solid #E2E8F0",
-                  backgroundColor: "#FFFFFF",
-                  fontSize: "12px",
-                  fontWeight: 600,
-                  color: "#0F172A",
-                  cursor: "pointer",
-                  outline: "none",
-                  boxShadow: isCohortDropdownOpen ? "0 0 0 3px rgba(15, 23, 42, 0.08)" : "0 1px 2px rgba(0, 0, 0, 0.03)",
-                  transition: "all 0.15s ease",
-                  whiteSpace: "nowrap"
-                }}
-              >
-                <span>
-                  {selectedProgramFilter === "all"
-                    ? "All Programs"
-                    : selectedProgramFilter === "unenrolled"
-                    ? "None (Normal Users)"
-                    : programs.find(p => p.id === selectedProgramFilter)?.title || selectedProgramFilter}
-                </span>
-                <svg
-                  width="11"
-                  height="11"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#64748B"
-                  strokeWidth="2.5"
-                  style={{
-                    transform: isCohortDropdownOpen ? "rotate(180deg)" : "rotate(0deg)",
-                    transition: "transform 0.15s ease"
-                  }}
-                >
-                  <polyline points="6 9 12 15 18 9" />
-                </svg>
-              </button>
-
-              {isCohortDropdownOpen && (
-                <div
-                  style={{
-                    position: "absolute",
-                    top: "calc(100% + 5px)",
-                    left: 0,
-                    minWidth: "250px",
-                    maxHeight: "300px",
-                    overflowY: "auto",
-                    backgroundColor: "#FFFFFF",
-                    borderRadius: "8px",
-                    border: "1px solid #E2E8F0",
-                    boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.04)",
-                    padding: "5px",
-                    zIndex: 60
-                  }}
-                >
-                  {/* All Programs */}
-                  <div
-                    onClick={() => {
-                      setSelectedProgramFilter("all");
-                      setIsCohortDropdownOpen(false);
-                    }}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "8px",
-                      padding: "8px 10px",
-                      borderRadius: "6px",
-                      backgroundColor: selectedProgramFilter === "all" ? "#F1F5F9" : "transparent",
-                      cursor: "pointer"
-                    }}
-                    onMouseEnter={e => {
-                      if (selectedProgramFilter !== "all") e.currentTarget.style.backgroundColor = "#F8FAFC";
-                    }}
-                    onMouseLeave={e => {
-                      if (selectedProgramFilter !== "all") e.currentTarget.style.backgroundColor = "transparent";
-                    }}
-                  >
-                    {selectedProgramFilter === "all" ? (
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0F172A" strokeWidth="2.5">
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                    ) : (
-                      <span style={{ width: "13px" }} />
-                    )}
-                    <span style={{ fontSize: "12px", fontWeight: selectedProgramFilter === "all" ? 700 : 500, color: "#0F172A" }}>
-                      All Programs
-                    </span>
-                  </div>
-
-                  {/* Individual Programs */}
-                  {programs.map(prog => {
-                    const isSelected = selectedProgramFilter === prog.id;
-
-                    return (
-                      <div
-                        key={prog.id}
-                        onClick={() => {
-                          setSelectedProgramFilter(prog.id);
-                          setIsCohortDropdownOpen(false);
-                        }}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "8px",
-                          padding: "8px 10px",
-                          borderRadius: "6px",
-                          backgroundColor: isSelected ? "#F1F5F9" : "transparent",
-                          cursor: "pointer"
-                        }}
-                        onMouseEnter={e => {
-                          if (!isSelected) e.currentTarget.style.backgroundColor = "#F8FAFC";
-                        }}
-                        onMouseLeave={e => {
-                          if (!isSelected) e.currentTarget.style.backgroundColor = "transparent";
-                        }}
-                      >
-                        {isSelected ? (
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0F172A" strokeWidth="2.5">
-                            <polyline points="20 6 9 17 4 12" />
-                          </svg>
-                        ) : (
-                          <span style={{ width: "13px" }} />
-                        )}
-                        <span style={{ fontSize: "12px", fontWeight: isSelected ? 700 : 500, color: "#0F172A", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                          {prog.title}
-                        </span>
-                      </div>
-                    );
-                  })}
-
-                  {/* Unenrolled */}
-                  <div
-                    onClick={() => {
-                      setSelectedProgramFilter("unenrolled");
-                      setIsCohortDropdownOpen(false);
-                    }}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "8px",
-                      padding: "8px 10px",
-                      borderRadius: "6px",
-                      backgroundColor: selectedProgramFilter === "unenrolled" ? "#F1F5F9" : "transparent",
-                      cursor: "pointer"
-                    }}
-                    onMouseEnter={e => {
-                      if (selectedProgramFilter !== "unenrolled") e.currentTarget.style.backgroundColor = "#F8FAFC";
-                    }}
-                    onMouseLeave={e => {
-                      if (selectedProgramFilter !== "unenrolled") e.currentTarget.style.backgroundColor = "transparent";
-                    }}
-                  >
-                    {selectedProgramFilter === "unenrolled" ? (
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0F172A" strokeWidth="2.5">
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                    ) : (
-                      <span style={{ width: "13px" }} />
-                    )}
-                    <span style={{ fontSize: "12px", fontWeight: selectedProgramFilter === "unenrolled" ? 700 : 500, color: "#0F172A" }}>
-                      None (Normal Users)
-                    </span>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Reset Filters */}
-            {(userTypeFilter !== "all" || selectedProgramFilter !== "all" || searchQuery) && (
-              <button
-                onClick={() => {
-                  setUserTypeFilter("all");
-                  setSelectedProgramFilter("all");
-                  setSearchQuery("");
-                }}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "4px",
-                  padding: "6px 12px",
-                  borderRadius: "6px",
-                  border: "1px dashed #CBD5E1",
-                  backgroundColor: "transparent",
-                  fontSize: "12px",
-                  fontWeight: 500,
-                  color: "#64748B",
-                  cursor: "pointer"
-                }}
-              >
-                <span>Reset filters</span>
-              </button>
-            )}
-          </div>
-        )}
 
         {/* ── HIGH-DENSITY DATA TABLE ── */}
         <div style={{ flex: 1, padding: isMobile ? "0 12px 24px" : "0 32px 40px", overflowX: "auto" }}>
           {/* TAB: PROGRAMS TABLE VIEW */}
           {adminTab === "programs" && (
-            isMobile ? (
-              <div style={{ display: "flex", flexDirection: "column", gap: "12px", paddingBottom: "24px" }}>
-                {programs.map(program => {
-                  const completedModules = globalProgress[program.id] || [];
-                  const totalModules = program.modules?.length || 0;
-                  const completedCount = completedModules.length;
-                  const percentage = totalModules > 0 ? Math.round((completedCount / totalModules) * 100) : 0;
-                  const isChecked = selectedRowIds.includes(program.id);
-                  const enrolledStudentsCount = students.filter(s =>
-                    s.role !== "admin" &&
-                    (s.enrolledPrograms || []).some(ep => ep.programId === program.id)
-                  ).length;
-
-                  return (
-                    <div
-                      key={program.id}
-                      onClick={() => {
-                        setSelectedCurriculumProgramId(program.id);
-                        setAdminTab("curriculum");
-                      }}
-                      style={{
-                        backgroundColor: isChecked ? "rgba(154, 123, 26, 0.04)" : "#FFFFFF",
-                        border: isChecked ? "1.5px solid #9A7B1A" : "1px solid #E2E8F0",
-                        borderRadius: "12px",
-                        padding: "16px",
-                        boxShadow: "0 1px 3px rgba(0,0,0,0.03)",
-                        cursor: "pointer",
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: "12px"
-                      }}
-                    >
-                      {/* Top row: Checkbox, Icon, Title, ID */}
-                      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "10px" }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: "10px", flex: 1, minWidth: 0 }}>
-                          <div onClick={e => e.stopPropagation()}>
-                            <input
-                              type="checkbox"
-                              checked={isChecked}
-                              onChange={() => toggleRowSelect(program.id)}
-                              style={{ cursor: "pointer", width: "16px", height: "16px" }}
-                            />
-                          </div>
-                          <div
-                            style={{
-                              width: "36px",
-                              height: "36px",
-                              borderRadius: "8px",
-                              backgroundColor: "rgba(154, 123, 26, 0.1)",
-                              color: "#9A7B1A",
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              fontWeight: 800,
-                              fontSize: "14px",
-                              flexShrink: 0
-                            }}
-                          >
-                            {program.title.charAt(0)}
-                          </div>
-                          <div style={{ minWidth: 0 }}>
-                            <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
-                              <span style={{ fontWeight: 800, color: "#0F172A", fontSize: "14px" }}>
-                                {program.title}
-                              </span>
-                              <span style={{ fontSize: "10px", fontWeight: 700, color: "#9A7B1A", backgroundColor: "rgba(154, 123, 26, 0.1)", padding: "1px 6px", borderRadius: "4px" }}>
-                                {program.id}
-                              </span>
-                            </div>
-                            <span style={{ fontSize: "11px", color: "#64748B" }}>{program.badge}</span>
-                          </div>
-                        </div>
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "11px", fontWeight: 700, color: percentage === 100 ? "#059669" : "#D97706", flexShrink: 0, backgroundColor: percentage === 100 ? "#ECFDF5" : "#FFFBEB", padding: "3px 8px", borderRadius: "6px" }}>
-                          <span>{percentage === 100 ? "✓" : "●"}</span>
-                          <span>{percentage === 100 ? "Done" : "In Progress"}</span>
-                        </span>
-                      </div>
-
-                      {/* Meta row: Schedule, Enrolled Users */}
-                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: "12px", color: "#475569", flexWrap: "wrap", gap: "8px", backgroundColor: "#F8FAFC", padding: "8px 12px", borderRadius: "8px" }}>
-                        <div>
-                          <span style={{ fontWeight: 600 }}>{program.schedule}</span>
-                          <span style={{ color: "#94A3B8", marginLeft: "6px" }}>• {program.duration}</span>
-                        </div>
-                        <span style={{ backgroundColor: "#FFFFFF", color: "#334155", fontSize: "11px", fontWeight: 700, padding: "2px 8px", borderRadius: "6px", border: "1px solid #E2E8F0" }}>
-                          {enrolledStudentsCount} {enrolledStudentsCount === 1 ? "User" : "Users"}
-                        </span>
-                      </div>
-
-                      {/* Progress bar */}
-                      <div>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
-                          <span style={{ fontSize: "11px", color: "#64748B" }}>Curriculum Progress</span>
-                          <span style={{ fontSize: "11px", fontWeight: 700, color: "#0F172A" }}>
-                            {percentage}% ({completedCount}/{totalModules} modules)
-                          </span>
-                        </div>
-                        <div style={{ width: "100%", height: "6px", backgroundColor: "#E2E8F0", borderRadius: "3px", overflow: "hidden" }}>
-                          <div style={{ width: `${percentage}%`, height: "100%", backgroundColor: percentage === 100 ? "#10B981" : "#9A7B1A", borderRadius: "3px" }} />
-                        </div>
-                      </div>
-
-                      {/* Bottom Actions */}
-                      <div style={{ display: "flex", justifyContent: "flex-end", borderTop: "1px solid #F1F5F9", paddingTop: "8px" }} onClick={e => e.stopPropagation()}>
-                        <button
-                          onClick={() => {
-                            setSelectedCurriculumProgramId(program.id);
-                            setAdminTab("curriculum");
-                          }}
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: "5px",
-                            backgroundColor: "#9A7B1A",
-                            color: "#FFFFFF",
-                            padding: "7px 14px",
-                            borderRadius: "7px",
-                            fontSize: "12px",
-                            fontWeight: 700,
-                            border: "none",
-                            cursor: "pointer"
-                          }}
-                        >
-                          <span>Manage Curriculum</span>
-                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "13px" }}>
-                <thead>
-                  <tr style={{ borderBottom: "1px solid #E2E8F0", color: "#64748B", fontSize: "12px", fontWeight: 600 }}>
-                    <th style={{ padding: "14px 10px", width: "36px" }}>
-                      <input
-                        type="checkbox"
-                        checked={selectedRowIds.length === programs.length && programs.length > 0}
-                        onChange={() => {
-                          if (selectedRowIds.length === programs.length) setSelectedRowIds([]);
-                          else setSelectedRowIds(programs.map(p => p.id));
-                        }}
-                        style={{ cursor: "pointer" }}
-                      />
-                    </th>
-                    <th style={{ padding: "14px 12px" }}>Program / Cohort</th>
-                    <th style={{ padding: "14px 12px" }}>Schedule &amp; Batch</th>
-                    <th style={{ padding: "14px 12px" }}>Enrolled Users</th>
-                    <th style={{ padding: "14px 12px" }}>Milestone Status</th>
-                    <th style={{ padding: "14px 12px" }}>Curriculum Progress</th>
-                    <th style={{ padding: "14px 12px", textAlign: "right" }}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {programs.map(program => {
-                    const completedModules = globalProgress[program.id] || [];
-                    const totalModules = program.modules?.length || 0;
-                    const completedCount = completedModules.length;
-                    const percentage = totalModules > 0 ? Math.round((completedCount / totalModules) * 100) : 0;
-                    const isChecked = selectedRowIds.includes(program.id);
-
-                    const enrolledStudentsCount = students.filter(s =>
-                      s.role !== "admin" &&
-                      (s.enrolledPrograms || []).some(ep => ep.programId === program.id)
-                    ).length;
-
-                    return (
-                      <tr
-                        key={program.id}
-                        onClick={() => {
-                          setSelectedCurriculumProgramId(program.id);
-                          setAdminTab("curriculum");
-                        }}
-                        style={{
-                          borderBottom: "1px solid #F1F5F9",
-                          backgroundColor: isChecked ? "rgba(154, 123, 26, 0.04)" : "transparent",
-                          transition: "background-color 0.1s ease",
-                          cursor: "pointer"
-                        }}
-                      >
-                        {/* Checkbox */}
-                        <td style={{ padding: "14px 10px" }} onClick={e => e.stopPropagation()}>
-                          <input
-                            type="checkbox"
-                            checked={isChecked}
-                            onChange={() => toggleRowSelect(program.id)}
-                            style={{ cursor: "pointer" }}
-                          />
-                        </td>
-
-                        {/* Program Title & ID */}
-                        <td style={{ padding: "14px 12px" }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                            <div
-                              style={{
-                                width: "32px",
-                                height: "32px",
-                                borderRadius: "8px",
-                                backgroundColor: "rgba(154, 123, 26, 0.1)",
-                                color: "#9A7B1A",
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                fontWeight: 800,
-                                fontSize: "12px",
-                                flexShrink: 0
-                              }}
-                            >
-                              {program.title.charAt(0)}
-                            </div>
-                            <div>
-                              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                                <span style={{ fontWeight: 700, color: "#0F172A", fontSize: "13px" }}>
-                                  {program.title}
-                                </span>
-                                <span style={{ fontSize: "10px", fontWeight: 700, color: "#9A7B1A", backgroundColor: "rgba(154, 123, 26, 0.1)", padding: "1px 6px", borderRadius: "4px" }}>
-                                  {program.id}
-                                </span>
-                              </div>
-                              <span style={{ fontSize: "11px", color: "#64748B" }}>{program.badge}</span>
-                            </div>
-                          </div>
-                        </td>
-
-                        {/* Schedule & Duration */}
-                        <td style={{ padding: "14px 12px", color: "#475569" }}>
-                          <div style={{ fontSize: "12px", fontWeight: 600 }}>{program.schedule}</div>
-                          <div style={{ fontSize: "11px", color: "#94A3B8" }}>Duration: {program.duration}</div>
-                        </td>
-
-                        {/* Enrolled Users */}
-                        <td style={{ padding: "14px 12px" }}>
-                          <span style={{ backgroundColor: "#F1F5F9", color: "#334155", fontSize: "11px", fontWeight: 700, padding: "3px 8px", borderRadius: "6px" }}>
-                            {enrolledStudentsCount} {enrolledStudentsCount === 1 ? "User" : "Users"}
-                          </span>
-                        </td>
-
-                        {/* Status */}
-                        <td style={{ padding: "14px 12px" }}>
-                          <span style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "12px", fontWeight: 700, color: percentage === 100 ? "#059669" : "#D97706" }}>
-                            <span>{percentage === 100 ? "✓" : "●"}</span>
-                            <span>{percentage === 100 ? "Completed" : "In Progress"}</span>
-                          </span>
-                        </td>
-
-                        {/* Progress Bar & Rate */}
-                        <td style={{ padding: "14px 12px", width: "170px" }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                            <div style={{ flex: 1, height: "6px", backgroundColor: "#E2E8F0", borderRadius: "3px", overflow: "hidden" }}>
-                              <div style={{ width: `${percentage}%`, height: "100%", backgroundColor: percentage === 100 ? "#10B981" : "#9A7B1A", borderRadius: "3px" }} />
-                            </div>
-                            <span style={{ fontSize: "11px", fontWeight: 700, color: "#0F172A", minWidth: "32px" }}>
-                              {percentage}%
-                            </span>
-                          </div>
-                          <span style={{ fontSize: "10px", color: "#64748B" }}>
-                            {completedCount}/{totalModules} modules
-                          </span>
-                        </td>
-
-                        {/* Actions */}
-                        <td style={{ padding: "14px 12px", textAlign: "right" }} onClick={e => e.stopPropagation()}>
-                          <button
-                            onClick={() => {
-                              setSelectedCurriculumProgramId(program.id);
-                              setAdminTab("curriculum");
-                            }}
-                            style={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: "5px",
-                              backgroundColor: "#9A7B1A",
-                              color: "#FFFFFF",
-                              padding: "6px 12px",
-                              borderRadius: "7px",
-                              fontSize: "12px",
-                              fontWeight: 700,
-                              border: "none",
-                              cursor: "pointer"
-                            }}
-                          >
-                            <span>Manage</span>
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )
+            <ProgramsOverview
+              programs={programs}
+              progress={globalProgress}
+              students={students}
+              loading={(loadingStudents && students.length === 0) || loadingProgress}
+              onManage={(id) => {
+                setSelectedCurriculumProgramId(id);
+                setAdminTab("curriculum");
+              }}
+              onEnroll={(id) => {
+                if (id) setSelectedProgramForEnroll(id);
+                setIsEnrollModalOpen(true);
+              }}
+              onViewUsers={() => {
+                setUserTypeFilter("unenrolled");
+                setAdminTab("students");
+              }}
+            />
           )}
 
-          {/* TAB: USERS TABLE VIEW */}
+          {/* TAB: USERS */}
           {adminTab === "students" && (
-            isMobile ? (
-              <div style={{ display: "flex", flexDirection: "column", gap: "12px", paddingBottom: "24px" }}>
-                {filteredStudents.length === 0 ? (
-                  <div style={{ padding: "36px 16px", textAlign: "center", color: "#64748B", backgroundColor: "#FFFFFF", borderRadius: "12px", border: "1px dashed #CBD5E1" }}>
-                    No user accounts match your active filter.
-                  </div>
-                ) : (
-                  filteredStudents.map(student => {
-                    const isChecked = selectedRowIds.includes(student.id);
-                    const initial = (student.name.charAt(0) || "U").toUpperCase();
-                    const enrollCount = (student.enrolledPrograms || []).length;
-                    const isNormalUser = enrollCount === 0;
-
-                    return (
-                      <div
-                        key={student.id}
-                        onClick={() => setSelectedInspectorStudent(student)}
-                        style={{
-                          backgroundColor: isChecked ? "rgba(154, 123, 26, 0.04)" : "#FFFFFF",
-                          border: isChecked ? "1.5px solid #9A7B1A" : "1px solid #E2E8F0",
-                          borderRadius: "12px",
-                          padding: "16px",
-                          boxShadow: "0 1px 3px rgba(0,0,0,0.03)",
-                          cursor: "pointer",
-                          display: "flex",
-                          flexDirection: "column",
-                          gap: "10px"
-                        }}
-                      >
-                        {/* Top row: Checkbox, Avatar, Name & ID */}
-                        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "10px" }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: "10px", flex: 1, minWidth: 0 }}>
-                            <div onClick={e => e.stopPropagation()}>
-                              <input
-                                type="checkbox"
-                                checked={isChecked}
-                                onChange={() => toggleRowSelect(student.id)}
-                                style={{ cursor: "pointer", width: "16px", height: "16px" }}
-                              />
-                            </div>
-                            <div
-                              style={{
-                                width: "36px",
-                                height: "36px",
-                                borderRadius: "50%",
-                                backgroundColor: isNormalUser ? "#F1F5F9" : "#EDECE8",
-                                color: isNormalUser ? "#64748B" : "#0F172A",
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                fontSize: "13px",
-                                fontWeight: 800,
-                                flexShrink: 0
-                              }}
-                            >
-                              {initial}
-                            </div>
-                            <div style={{ minWidth: 0 }}>
-                              <div style={{ fontWeight: 800, color: "#0F172A", fontSize: "14px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                                {student.name}
-                              </div>
-                              <div style={{ fontSize: "11px", color: "#64748B", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                                {student.email}
-                              </div>
-                            </div>
-                          </div>
-
-                          <span style={{ fontSize: "11px", fontWeight: 700, color: "#64748B", backgroundColor: "#F1F5F9", padding: "2px 6px", borderRadius: "4px", flexShrink: 0 }}>
-                            #{student.id.slice(-6).toUpperCase()}
-                          </span>
-                        </div>
-
-                        {/* Status and Contact meta */}
-                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "8px", paddingTop: "4px" }}>
-                          <div>
-                            {isNormalUser ? (
-                              <span style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "11px", fontWeight: 700, color: "#D97706", backgroundColor: "#FEF3C7", padding: "3px 8px", borderRadius: "6px" }}>
-                                <span>○</span>
-                                <span>Normal User</span>
-                              </span>
-                            ) : (
-                              <span style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "11px", fontWeight: 700, color: "#059669", backgroundColor: "#ECFDF5", padding: "3px 8px", borderRadius: "6px" }}>
-                                <span>✓</span>
-                                <span>Enrolled ({enrollCount})</span>
-                              </span>
-                            )}
-                          </div>
-                          {student.mobile && (
-                            <span style={{ fontSize: "11px", color: "#475569" }}>
-                              ✆ {student.mobile}
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Enrolled Cohorts Pills */}
-                        <div style={{ display: "flex", flexWrap: "wrap", gap: "4px" }}>
-                          {isNormalUser ? (
-                            <span style={{ fontSize: "11px", color: "#94A3B8", fontStyle: "italic" }}>
-                              No programs enrolled
-                            </span>
-                          ) : (
-                            student.enrolledPrograms.map(ep => (
-                              <span
-                                key={ep.programId}
-                                style={{
-                                  fontSize: "10.5px",
-                                  fontWeight: 600,
-                                  padding: "2px 7px",
-                                  borderRadius: "4px",
-                                  backgroundColor: "rgba(154, 123, 26, 0.1)",
-                                  color: "#9A7B1A"
-                                }}
-                              >
-                                {ep.programName || ep.programId}
-                              </span>
-                            ))
-                          )}
-                        </div>
-
-                        {/* Actions row */}
-                        <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "8px", borderTop: "1px solid #F1F5F9", paddingTop: "8px" }} onClick={e => e.stopPropagation()}>
-                          {isNormalUser && (
-                            <button
-                              onClick={() => {
-                                setSelectedStudentForEnroll(student.email);
-                                setIsEnrollModalOpen(true);
-                              }}
-                              style={{
-                                backgroundColor: "#0F172A",
-                                color: "#FFFFFF",
-                                border: "none",
-                                padding: "6px 12px",
-                                borderRadius: "6px",
-                                fontSize: "11.5px",
-                                fontWeight: 700,
-                                cursor: "pointer",
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: "3px"
-                              }}
-                            >
-                              <span>+ Enroll</span>
-                            </button>
-                          )}
-                          <button
-                            onClick={() => setSelectedInspectorStudent(student)}
-                            style={{
-                              backgroundColor: "transparent",
-                              border: "1px solid #CBD5E1",
-                              color: "#0F172A",
-                              padding: "6px 12px",
-                              borderRadius: "6px",
-                              fontSize: "11.5px",
-                              fontWeight: 600,
-                              cursor: "pointer"
-                            }}
-                          >
-                            Details
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            ) : (
-              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "13px" }}>
-                <thead>
-                  <tr style={{ borderBottom: "1px solid #E2E8F0", color: "#64748B", fontSize: "12px", fontWeight: 600 }}>
-                    <th style={{ padding: "14px 10px", width: "36px" }}>
-                      <input
-                        type="checkbox"
-                        checked={selectedRowIds.length === filteredStudents.length && filteredStudents.length > 0}
-                        onChange={() => {
-                          if (selectedRowIds.length === filteredStudents.length) setSelectedRowIds([]);
-                          else setSelectedRowIds(filteredStudents.map(s => s.id));
-                        }}
-                        style={{ cursor: "pointer" }}
-                      />
-                    </th>
-                    <th style={{ padding: "14px 12px" }}>Account ID</th>
-                    <th style={{ padding: "14px 12px" }}>User &amp; Contact</th>
-                    <th style={{ padding: "14px 12px" }}>Mobile</th>
-                    <th style={{ padding: "14px 12px" }}>Account Status</th>
-                    <th style={{ padding: "14px 12px" }}>Enrolled Cohorts</th>
-                    <th style={{ padding: "14px 12px", textAlign: "right" }}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredStudents.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} style={{ padding: "48px 0", textAlign: "center", color: "#64748B" }}>
-                        No user accounts match your active filter.
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredStudents.map(student => {
-                      const isChecked = selectedRowIds.includes(student.id);
-                      const initial = (student.name.charAt(0) || "U").toUpperCase();
-                      const enrollCount = (student.enrolledPrograms || []).length;
-                      const isNormalUser = enrollCount === 0;
-
-                      return (
-                        <tr
-                          key={student.id}
-                          onClick={() => setSelectedInspectorStudent(student)}
-                          style={{
-                            borderBottom: "1px solid #F1F5F9",
-                            backgroundColor: isChecked ? "rgba(154, 123, 26, 0.04)" : "transparent",
-                            cursor: "pointer",
-                            transition: "background-color 0.1s ease"
-                          }}
-                        >
-                          {/* Checkbox */}
-                          <td style={{ padding: "14px 10px" }} onClick={e => e.stopPropagation()}>
-                            <input
-                              type="checkbox"
-                              checked={isChecked}
-                              onChange={() => toggleRowSelect(student.id)}
-                              style={{ cursor: "pointer" }}
-                            />
-                          </td>
-
-                          {/* ID */}
-                          <td style={{ padding: "14px 12px" }}>
-                            <span style={{ fontSize: "12px", fontWeight: 700, color: "#64748B" }}>
-                              #{student.id.slice(-6).toUpperCase()}
-                            </span>
-                          </td>
-
-                          {/* User Contact */}
-                          <td style={{ padding: "14px 12px" }}>
-                            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                              <div
-                                style={{
-                                  width: "32px",
-                                  height: "32px",
-                                  borderRadius: "50%",
-                                  backgroundColor: isNormalUser ? "#F1F5F9" : "#EDECE8",
-                                  color: isNormalUser ? "#64748B" : "#0F172A",
-                                  display: "flex",
-                                  alignItems: "center",
-                                  justifyContent: "center",
-                                  fontSize: "12px",
-                                  fontWeight: 800,
-                                  flexShrink: 0
-                                }}
-                              >
-                                {initial}
-                              </div>
-                              <div>
-                                <div style={{ fontWeight: 700, color: "#0F172A" }}>{student.name}</div>
-                                <div style={{ fontSize: "11px", color: "#64748B" }}>{student.email}</div>
-                              </div>
-                            </div>
-                          </td>
-
-                          {/* Mobile */}
-                          <td style={{ padding: "14px 12px", color: "#475569", fontSize: "12px" }}>
-                            {student.mobile || "—"}
-                          </td>
-
-                          {/* Account Status */}
-                          <td style={{ padding: "14px 12px" }}>
-                            {isNormalUser ? (
-                              <span style={{ display: "inline-flex", alignItems: "center", gap: "5px", fontSize: "11px", fontWeight: 700, color: "#D97706", backgroundColor: "#FEF3C7", padding: "3px 8px", borderRadius: "6px" }}>
-                                <span>○</span>
-                                <span>Normal User</span>
-                              </span>
-                            ) : (
-                              <span style={{ display: "inline-flex", alignItems: "center", gap: "5px", fontSize: "11px", fontWeight: 700, color: "#059669", backgroundColor: "#ECFDF5", padding: "3px 8px", borderRadius: "6px" }}>
-                                <span>✓</span>
-                                <span>Enrolled ({enrollCount})</span>
-                              </span>
-                            )}
-                          </td>
-
-                          {/* Enrolled Programs */}
-                          <td style={{ padding: "14px 12px" }}>
-                            <div style={{ display: "flex", flexWrap: "wrap", gap: "4px" }}>
-                              {isNormalUser ? (
-                                <span style={{ fontSize: "11px", color: "#94A3B8", fontStyle: "italic" }}>
-                                  No programs enrolled
-                                </span>
-                              ) : (
-                                student.enrolledPrograms.map(ep => (
-                                  <span
-                                    key={ep.programId}
-                                    style={{
-                                      fontSize: "11px",
-                                      fontWeight: 600,
-                                      padding: "2px 7px",
-                                      borderRadius: "4px",
-                                      backgroundColor: "rgba(154, 123, 26, 0.1)",
-                                      color: "#9A7B1A"
-                                    }}
-                                  >
-                                    {ep.programName || ep.programId}
-                                  </span>
-                                ))
-                              )}
-                            </div>
-                          </td>
-
-                          {/* Actions */}
-                          <td style={{ padding: "14px 12px", textAlign: "right" }} onClick={e => e.stopPropagation()}>
-                            <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "6px" }}>
-                              {isNormalUser && (
-                                <button
-                                  onClick={() => {
-                                    setSelectedStudentForEnroll(student.email);
-                                    setIsEnrollModalOpen(true);
-                                  }}
-                                  style={{
-                                    backgroundColor: "#0F172A",
-                                    color: "#FFFFFF",
-                                    border: "none",
-                                    padding: "5px 10px",
-                                    borderRadius: "6px",
-                                    fontSize: "11px",
-                                    fontWeight: 700,
-                                    cursor: "pointer",
-                                    display: "inline-flex",
-                                    alignItems: "center",
-                                    gap: "3px"
-                                  }}
-                                >
-                                  <span>+ Enroll</span>
-                                </button>
-                              )}
-                              <button
-                                onClick={() => setSelectedInspectorStudent(student)}
-                                style={{
-                                  backgroundColor: "transparent",
-                                  border: "1px solid #E2E8F0",
-                                  color: "#0F172A",
-                                  padding: "5px 10px",
-                                  borderRadius: "6px",
-                                  fontSize: "11px",
-                                  fontWeight: 600,
-                                  cursor: "pointer"
-                                }}
-                              >
-                                Details
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            )
+            <UsersDirectory
+              users={allNonAdminUsers}
+              programs={programs}
+              progress={globalProgress}
+              loading={loadingStudents}
+              view={userTypeFilter}
+              onViewChange={setUserTypeFilter}
+              onRefresh={fetchStudents}
+              onEnroll={openEnrollFor}
+              onEnrollMany={handleEnrollMany}
+              onUnenroll={handleUnenroll}
+              onToast={showToast}
+            />
           )}
 
           {/* TAB: CURRICULUM MODULES VIEW (Compact SaaS Redesign) */}
@@ -3154,182 +2319,6 @@ export default function AdminPage() {
           )}
         </div>
 
-        {/* ═══════════════════════════════════════════════════════════════ */}
-        {/* FLOATING INSPECTOR POPOVER CARD                                */}
-        {/* ═══════════════════════════════════════════════════════════════ */}
-        {selectedInspectorStudent && (
-          <>
-            <div
-              onClick={() => setSelectedInspectorStudent(null)}
-              style={{
-                position: "fixed",
-                inset: 0,
-                backgroundColor: "rgba(15, 23, 42, 0.55)",
-                backdropFilter: "blur(4px)",
-                zIndex: 99
-              }}
-            />
-            <div
-              style={{
-                position: "fixed",
-                top: "50%",
-                left: "50%",
-                transform: "translate(-50%, -50%)",
-                width: "420px",
-                maxWidth: "92vw",
-                maxHeight: "90vh",
-                display: "flex",
-                flexDirection: "column",
-                backgroundColor: "#FFFFFF",
-                borderRadius: "14px",
-                boxShadow: "0 20px 60px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.08)",
-                zIndex: 100,
-                overflow: "hidden"
-              }}
-            >
-            {/* Dark Topbar */}
-            <div style={{ backgroundColor: "#111625", color: "#FFFFFF", padding: "12px 18px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <span style={{ fontSize: "13px", fontWeight: 800 }}>Account #{selectedInspectorStudent.id.slice(-6).toUpperCase()}</span>
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                <button
-                  onClick={() => setSelectedInspectorStudent(null)}
-                  style={{ background: "transparent", border: "none", color: "#94A3B8", cursor: "pointer", fontSize: "14px", padding: "2px" }}
-                >
-                  ✕
-                </button>
-              </div>
-            </div>
-
-            {/* Contact details */}
-            <div style={{ padding: "16px 20px", borderBottom: "1px solid #F1F5F9" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "8px" }}>
-                <div style={{ width: "36px", height: "36px", borderRadius: "50%", backgroundColor: (selectedInspectorStudent.enrolledPrograms || []).length === 0 ? "#F1F5F9" : "#EDECE8", color: "#0F172A", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: "13px" }}>
-                  {selectedInspectorStudent.name.charAt(0).toUpperCase()}
-                </div>
-                <div>
-                  <h4 style={{ margin: 0, fontSize: "15px", fontWeight: 800, color: "#0F172A" }}>{selectedInspectorStudent.name}</h4>
-                  <span style={{ fontSize: "11px", color: (selectedInspectorStudent.enrolledPrograms || []).length > 0 ? "#059669" : "#D97706", fontWeight: 700 }}>
-                    {(selectedInspectorStudent.enrolledPrograms || []).length > 0 ? "Enrolled User" : "Normal Registered User"}
-                  </span>
-                </div>
-              </div>
-
-              <div style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "12px", color: "#475569" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                  <span>✉</span>
-                  <span>{selectedInspectorStudent.email}</span>
-                </div>
-                {selectedInspectorStudent.mobile && (
-                  <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                    <span>✆</span>
-                    <span>{selectedInspectorStudent.mobile}</span>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Cohorts / Status Details in card */}
-            <div style={{ padding: "14px 20px", maxHeight: "220px", overflowY: "auto" }}>
-              {(selectedInspectorStudent.enrolledPrograms || []).length === 0 ? (
-                <div style={{ backgroundColor: "#F8FAFC", borderRadius: "10px", padding: "16px", border: "1px dashed #CBD5E1", textAlign: "center" }}>
-                  <p style={{ margin: "0 0 6px", fontSize: "13px", fontWeight: 700, color: "#0F172A" }}>
-                    Normal Registered User
-                  </p>
-                  <p style={{ margin: "0 0 12px", fontSize: "12px", color: "#64748B", lineHeight: 1.4 }}>
-                    This user has created an account on SieLabs but is not enrolled in any programs yet.
-                  </p>
-                  <button
-                    onClick={() => {
-                      setSelectedStudentForEnroll(selectedInspectorStudent.email);
-                      setIsEnrollModalOpen(true);
-                      setSelectedInspectorStudent(null);
-                    }}
-                    style={{
-                      padding: "8px 16px",
-                      borderRadius: "8px",
-                      backgroundColor: "#0F172A",
-                      color: "#FFFFFF",
-                      fontSize: "12px",
-                      fontWeight: 700,
-                      border: "none",
-                      cursor: "pointer"
-                    }}
-                  >
-                    + Assign / Enroll in Cohort
-                  </button>
-                </div>
-              ) : (
-                <>
-                  <p style={{ margin: "0 0 10px", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", color: "#94A3B8", letterSpacing: "0.05em" }}>
-                    Active Cohort Enrollments ({selectedInspectorStudent.enrolledPrograms.length}):
-                  </p>
-                  {selectedInspectorStudent.enrolledPrograms.map(ep => {
-                    const prog = programs.find(p => p.id === ep.programId);
-                    const comp = globalProgress[ep.programId] || [];
-                    const tot = prog?.modules.length || 6;
-                    const pct = Math.round((comp.length / tot) * 100);
-
-                    return (
-                      <div
-                        key={ep.programId}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          padding: "10px 12px",
-                          borderRadius: "8px",
-                          backgroundColor: "#F8FAFC",
-                          border: "1px solid #E2E8F0",
-                          marginBottom: "8px"
-                        }}
-                      >
-                        <div>
-                          <p style={{ margin: 0, fontSize: "12px", fontWeight: 700, color: "#0F172A" }}>
-                            {ep.programName || prog?.title}
-                          </p>
-                          <span style={{ fontSize: "11px", color: "#059669", fontWeight: 600 }}>
-                            {comp.length}/{tot} Modules ({pct}%)
-                          </span>
-                        </div>
-                        <button
-                          onClick={() => handleUnenroll(selectedInspectorStudent.email, ep.programId, ep.programName || prog?.title || "")}
-                          style={{ background: "transparent", border: "none", color: "#DC2626", fontSize: "11px", fontWeight: 600, cursor: "pointer", padding: "4px" }}
-                        >
-                          Unenroll
-                        </button>
-                      </div>
-                    );
-                  })}
-                </>
-              )}
-            </div>
-
-            {/* Footer action bar */}
-            <div style={{ padding: "12px 20px", backgroundColor: "#F8FAFC", borderTop: "1px solid #F1F5F9", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              {(selectedInspectorStudent.enrolledPrograms || []).length > 0 && (
-                <button
-                  onClick={() => {
-                    setSelectedStudentForEnroll(selectedInspectorStudent.email);
-                    setIsEnrollModalOpen(true);
-                    setSelectedInspectorStudent(null);
-                  }}
-                  style={{ padding: "7px 14px", borderRadius: "8px", backgroundColor: "#0F172A", color: "#FFFFFF", fontSize: "12px", fontWeight: 700, border: "none", cursor: "pointer" }}
-                >
-                  + Enroll in Another Cohort
-                </button>
-              )}
-              <button
-                onClick={() => setSelectedInspectorStudent(null)}
-                style={{ padding: "7px 14px", borderRadius: "8px", backgroundColor: "transparent", color: "#64748B", fontSize: "12px", fontWeight: 600, border: "1px solid #E2E8F0", cursor: "pointer", marginLeft: "auto" }}
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </>
-      )}
       </main>
 
 

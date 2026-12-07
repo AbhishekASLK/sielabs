@@ -38,10 +38,21 @@ async function connectToDatabase(): Promise<typeof mongoose> {
       socketTimeoutMS: 10000,
     };
 
-    cached.promise = mongoose.connect(uri, opts).then((m) => {
-      cached.conn = m;
-      return m;
-    });
+    cached.promise = mongoose
+      .connect(uri, opts)
+      .catch(async (error: { code?: string; syscall?: string }) => {
+        // Some routers' DNS returns broken replies for the SRV record behind "mongodb+srv://"
+        // (querySrv EBADRESP / ECONNREFUSED). Retry once through public DNS servers.
+        if (error?.syscall !== 'querySrv') throw error;
+        console.warn(`MongoDB SRV lookup failed (${error.code}); retrying with public DNS`);
+        const dns = await import('dns');
+        dns.setServers(['8.8.8.8', '1.1.1.1', ...dns.getServers()]);
+        return mongoose.connect(uri, opts);
+      })
+      .then((m) => {
+        cached.conn = m;
+        return m;
+      });
   }
 
   try {

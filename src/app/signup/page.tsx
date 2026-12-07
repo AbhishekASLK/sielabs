@@ -60,10 +60,10 @@ export default function Signup() {
                    placeholder="Enter your full name" />
           </div>
           <div>
-            <label className="block text-[12px] font-bold text-[#1A1A1A]/80 uppercase tracking-wide mb-1.5">Email or Username</label>
-            <input type="text" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="off"
+            <label className="block text-[12px] font-bold text-[#1A1A1A]/80 uppercase tracking-wide mb-1.5">Email</label>
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email"
                    className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-[14px] focus:outline-none focus:ring-2 focus:ring-[#9A7B1A]/40 focus:border-[#9A7B1A] transition-all placeholder:text-gray-400" 
-                   placeholder="Enter your email or username" />
+                   placeholder="you@example.com" />
           </div>
           <div>
             <label className="block text-[12px] font-bold text-[#1A1A1A]/80 uppercase tracking-wide mb-1.5">Password</label>

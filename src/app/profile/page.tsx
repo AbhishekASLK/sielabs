@@ -154,6 +154,8 @@ function CountryFlag({ code, width = 21, height = 14 }: { code: string; width?: 
   }
 }
 
+const isValidEmail = (v: unknown): v is string => typeof v === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+
 const COUNTRIES: CountryCode[] = [
   { code: "+91", label: "IND", flagKey: "IN", name: "India" },
   { code: "+1", label: "USA", flagKey: "US", name: "United States" },
@@ -181,6 +183,8 @@ const parseMobileNumber = (mobileStr: string) => {
 export default function ProfilePage() {
   const router = useRouter();
   const [userName, setUserName] = useState<string | null>(null);
+  // Older accounts were created with a username in the email field: they can't receive reset emails
+  const [needsEmail, setNeedsEmail] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -343,14 +347,11 @@ export default function ProfilePage() {
       setSelectedCountry(parsed.country);
       setRawMobile(parsed.raw);
 
-      let savedUsername = localStorage.getItem("user_email") || user;
-      if (savedUsername.endsWith("@sielabs.org")) {
-        savedUsername = savedUsername.replace("@sielabs.org", "");
-      }
+      const savedEmail = localStorage.getItem("user_email") || "";
 
       setProfile({
         name: user,
-        email: savedUsername,
+        email: isValidEmail(savedEmail) ? savedEmail : "",
         mobile: savedMobile,
         enrolledPrograms: ["Python with Machine Learning", "Open Source Mindset"],
       });
@@ -370,10 +371,11 @@ export default function ProfilePage() {
         .then((data) => {
           if (data?.user) {
             const apiMobile = data.user.mobile || data.user.phone || "";
+            setNeedsEmail(!isValidEmail(data.user.email));
             setProfile((prev) => ({
               ...prev,
               name: data.user.name || prev.name,
-              email: data.user.email || prev.email,
+              email: isValidEmail(data.user.email) ? data.user.email : "",
               mobile: apiMobile || prev.mobile,
             }));
             if (data.user.role) {
@@ -479,7 +481,8 @@ export default function ProfilePage() {
         localStorage.setItem("user", updatedProfile.name.trim());
         setUserName(updatedProfile.name.trim());
       }
-      localStorage.setItem("user_email", updatedProfile.email.trim());
+      localStorage.setItem("user_email", updatedProfile.email.trim().toLowerCase());
+      setNeedsEmail(false);
       localStorage.setItem("user_mobile", fullMobile);
       localStorage.removeItem("user_phone");
 
@@ -2089,7 +2092,7 @@ export default function ProfilePage() {
 
                   <div className="profile-id-text">
                     <h1 className="profile-name">{profile.name || "User"}</h1>
-                    <p className="profile-handle">@{profile.email}</p>
+                    {profile.email && <p className="profile-handle">{profile.email}</p>}
                   </div>
 
                   <ul className="profile-id-meta">
@@ -2356,6 +2359,13 @@ export default function ProfilePage() {
                     </div>
                   )}
 
+                  {needsEmail && (
+                    <div role="note" style={{ margin: "0 0 18px", padding: "12px 14px", borderRadius: "12px", background: "#FFF8E6", border: "1px solid #F0DCA8", color: "#5C4A12", fontSize: "13.5px", lineHeight: 1.5 }}>
+                      <strong>Add your email address.</strong> Your account doesn&apos;t have one yet, so we can&apos;t send you a
+                      password reset link if you forget your password. After saving, sign in with this email instead of your username.
+                    </div>
+                  )}
+
                   <form onSubmit={handleSaveProfile}>
                     <div className="profile-form-grid">
                       <div className="is-full">
@@ -2371,14 +2381,15 @@ export default function ProfilePage() {
                       </div>
 
                       <div>
-                        <label className="profile-label" htmlFor="profileUsername">Username</label>
+                        <label className="profile-label" htmlFor="profileEmail">Email</label>
                         <input
-                          id="profileUsername"
-                          type="text"
+                          id="profileEmail"
+                          type="email"
+                          autoComplete="email"
                           className="profile-input"
                           value={profile.email}
                           onChange={(e) => setProfile({ ...profile, email: e.target.value })}
-                          placeholder="Enter username"
+                          placeholder="you@example.com"
                           required
                         />
                       </div>

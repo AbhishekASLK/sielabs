@@ -196,7 +196,7 @@ export default function Login() {
         <form onSubmit={handleLogin} className="space-y-4" autoComplete="off">
           <div>
             <label className="block text-[12px] font-bold text-[#1A1A1A]/80 uppercase tracking-wide mb-1.5">
-              Email or Username
+              Email
             </label>
             <input
               type="text"
@@ -204,9 +204,9 @@ export default function Login() {
               onChange={(e) => setEmail(e.target.value)}
               required
               disabled={isLoading || isSuccess}
-              autoComplete="off"
+              autoComplete="username"
               className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-[14px] focus:outline-none focus:ring-2 focus:ring-[#9A7B1A]/40 focus:border-[#9A7B1A] transition-all placeholder:text-gray-400 disabled:opacity-60"
-              placeholder="Enter your email or username"
+              placeholder="you@example.com"
             />
           </div>
           <div>
