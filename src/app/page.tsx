@@ -3,6 +3,7 @@ import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { getUserAvatarUrl, DiceBearStyle } from '@/lib/avatar';
 import InquiryModal from '@/components/InquiryModal';
+import { signOut } from "@/lib/clientAuth";
 
 function playPopSound() {
   try {
@@ -110,7 +111,7 @@ export default function Home() {
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const handleLogout = () => {
-    localStorage.removeItem("user");
+    void signOut();
     setUserName(null);
     setIsDropdownOpen(false);
   };

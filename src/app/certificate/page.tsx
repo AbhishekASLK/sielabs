@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { getUserAvatarUrl, DiceBearStyle } from '@/lib/avatar';
 import type { IssuedCertificate } from '@/lib/certificates';
 import { certificateUrl, formatIssueDate, formatIssueMonth, linkedInAddUrl } from '@/lib/certificateLinks';
+import { signOut } from "@/lib/clientAuth";
 
 // ── Certificate artwork constants (shared by the on-screen certificate and the PNG export) ──
 const SAMPLE_CREDENTIAL_ID = '7f6675c8f080e4fcef1cde129a97dc0d';
@@ -129,7 +130,7 @@ function CertificateContent() {
   }, [searchParams]);
 
   const handleLogout = () => {
-    localStorage.removeItem('user');
+    void signOut();
     setUserName(null);
     setIsDropdownOpen(false);
   };

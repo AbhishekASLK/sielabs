@@ -1,79 +1,22 @@
 import { NextResponse } from 'next/server';
 import connectToDatabase from '@/lib/mongodb';
-import User from '@/models/User';
 import ProgramProgress from '@/models/ProgramProgress';
 import { getOrSeedPrograms } from '@/lib/programService';
 import { PROGRAMS } from '@/lib/programsData';
 import { issueCertificate, type IssuedCertificate } from '@/lib/certificates';
+import { getSessionUser } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(req: Request) {
+// Progress for the signed-in user only (from the session cookie; query parameters are ignored).
+export async function GET() {
   try {
-    const { searchParams } = new URL(req.url);
-    const userParam = searchParams.get('user')?.trim() || '';
-    const emailParam = searchParams.get('email')?.trim() || '';
-    const identifier = userParam || emailParam;
 
-    if (!identifier) {
-      return NextResponse.json({ message: 'User identifier is required', programs: [] }, { status: 400 });
-    }
-
-    // Default static programs fallback
-    const fallbackPrograms = PROGRAMS.map(prog => ({
-      programId: prog.id,
-      programName: prog.title,
-      badge: (prog.badge || 'Active Cohort').replace(/\s*•.*$/, '').trim() || 'Active Cohort',
-      schedule: prog.schedule || 'Weekend Cohort',
-      duration: prog.duration || '4 Months',
-      link: prog.link || '/programs/index.html',
-      enrolledAt: new Date(),
-      totalModules: prog.modules.length,
-      completedCount: 0,
-      percentage: 0,
-      isCompleted: false,
-      modules: prog.modules.map(m => ({ ...m, isCompleted: false }))
-    }));
-
-    try {
-      await connectToDatabase();
-    } catch (dbErr) {
-      console.warn('Could not connect to MongoDB in user progress, returning static programs:', dbErr);
-      return NextResponse.json({
-        userName: identifier,
-        userEmail: identifier,
-        role: 'student',
-        programs: fallbackPrograms,
-        isFallback: true
-      }, { status: 200 });
-    }
-
-    const conditions: any[] = [];
-    if (userParam) {
-      conditions.push({ name: userParam });
-      conditions.push({ email: userParam });
-      const safeUser = userParam.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      conditions.push({ name: { $regex: new RegExp(`^${safeUser}$`, 'i') } });
-      conditions.push({ email: { $regex: new RegExp(`^${safeUser}$`, 'i') } });
-    }
-    if (emailParam) {
-      conditions.push({ email: emailParam });
-      conditions.push({ name: emailParam });
-      const safeEmail = emailParam.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      conditions.push({ email: { $regex: new RegExp(`^${safeEmail}$`, 'i') } });
-    }
-
-    const user = await User.findOne({ $or: conditions }).select('-password');
-
+    const user = await getSessionUser();
     if (!user) {
-      return NextResponse.json({ 
-        userName: identifier,
-        userEmail: identifier,
-        role: 'student',
-        programs: fallbackPrograms,
-        message: 'User not found in database, default curriculum loaded' 
-      }, { status: 200 });
+      return NextResponse.json({ message: 'Please sign in again.', programs: [] }, { status: 401 });
     }
+    await connectToDatabase();
 
     // Fetch dynamic programs (with modules & subtopics) from DB
     let allPrograms = await getOrSeedPrograms().catch(() => []);
@@ -151,7 +94,7 @@ export async function GET(req: Request) {
         if (prog.isCompleted) {
           try {
             certificate = await issueCertificate({
-              userId: user._id,
+              userId: user._id.toString(),
               recipientName: user.name,
               programId: prog.programId,
               programName: prog.programName,
@@ -190,8 +133,7 @@ export async function GET(req: Request) {
 
     return NextResponse.json({ 
       programs: fallbackPrograms,
-      message: 'Failed to fetch progress from DB, loaded static curriculum', 
-      error: String(error) 
+      message: 'Failed to fetch progress from DB, loaded static curriculum'
     }, { status: 200 });
   }
 }

@@ -15,7 +15,7 @@ export async function GET() {
     return NextResponse.json({ progressMap }, { status: 200 });
   } catch (error) {
     console.error('Fetch program progress error:', error);
-    return NextResponse.json({ message: 'Failed to fetch global progress', error: String(error) }, { status: 500 });
+    return NextResponse.json({ message: 'Failed to fetch global progress' }, { status: 500 });
   }
 }
 
@@ -57,6 +57,6 @@ export async function POST(req: Request) {
     }, { status: 200 });
   } catch (error) {
     console.error('Admin global module toggle error:', error);
-    return NextResponse.json({ message: 'Failed to toggle global module', error: String(error) }, { status: 500 });
+    return NextResponse.json({ message: 'Failed to toggle global module' }, { status: 500 });
   }
 }

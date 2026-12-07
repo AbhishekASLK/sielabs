@@ -1,6 +1,21 @@
 (function() {
   var listenersAttached = false;
 
+  // Values from localStorage / form fields are user-controlled: escape before putting them in HTML
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  // Sign out: clear display data and ask the server to delete the HttpOnly session cookie
+  function signOut() {
+    try {
+      ['user', 'user_email', 'user_role', 'user_mobile', 'user_phone', 'sie_programs_progress'].forEach(function (k) { localStorage.removeItem(k); });
+    } catch (e) {}
+    try { fetch('/api/auth/logout', { method: 'POST' }); } catch (e) {}
+  }
+
   function injectNavStyles() {
     if (document.getElementById('sie-nav-auth-css')) return;
     var style = document.createElement('style');
@@ -407,7 +422,7 @@
         var succText = document.getElementById('sieInquirySuccessText');
         if (succ) succ.style.display = 'block';
         if (succText) {
-          succText.innerHTML = 'Thank you, <strong>' + name + '</strong>! Our mentors will message or call you at <strong>' + phone + '</strong>.';
+          succText.innerHTML = 'Thank you, <strong>' + esc(name) + '</strong>! Our mentors will message or call you at <strong>' + esc(phone) + '</strong>.';
         }
       } catch (err) {
         if (errDiv) {
@@ -554,8 +569,8 @@
               aria-haspopup="true"
               style="width: 36px; height: 36px; border-radius: 50%; background-color: rgba(218, 119, 86, 0.15); border: 1px solid rgba(218, 119, 86, 0.4); display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--gold, #D97757); font-weight: 700; font-size: 14px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04); transition: all 0.2s ease; outline: none; overflow: hidden; padding: 0;"
             >
-              <img src="${avatarUrl}" alt="${user}" style="width: 100%; height: 100%; object-fit: cover; display: block;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-              <span style="display: none; width: 100%; height: 100%; align-items: center; justify-content: center;">${initial}</span>
+              <img src="${esc(avatarUrl)}" alt="${esc(user)}" style="width: 100%; height: 100%; object-fit: cover; display: block;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+              <span style="display: none; width: 100%; height: 100%; align-items: center; justify-content: center;">${esc(initial)}</span>
             </button>
 
             <div
@@ -566,12 +581,12 @@
               <!-- Anthropic-style User Info Header with Avatar Alignment -->
               <div style="display: flex; align-items: center; gap: 10px; padding: 7px 10px 6px;">
                 <div style="width: 32px; height: 32px; border-radius: 50%; background: rgba(217, 119, 87, 0.12); border: 1px solid rgba(217, 119, 87, 0.3); overflow: hidden; flex-shrink: 0; display: flex; align-items: center; justify-content: center;">
-                  <img src="${avatarUrl}" alt="${user}" style="width: 100%; height: 100%; object-fit: cover; display: block;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-                  <span style="display: none; width: 100%; height: 100%; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #D97757;">${initial}</span>
+                  <img src="${esc(avatarUrl)}" alt="${esc(user)}" style="width: 100%; height: 100%; object-fit: cover; display: block;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                  <span style="display: none; width: 100%; height: 100%; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #D97757;">${esc(initial)}</span>
                 </div>
                 <div style="min-width: 0; flex: 1;">
                   <p style="margin: 0; font-size: 13px; font-weight: 600; color: #141413; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.25;">
-                    ${user}
+                    ${esc(user)}
                   </p>
                   <p style="margin: 1px 0 0; font-size: 11px; color: #8E8D88; font-weight: 400; line-height: 1.2;">
                     ${isAdmin ? 'Administrator' : 'Personal'}
@@ -688,9 +703,7 @@
         });
 
         logoutBtn?.addEventListener('click', function() {
-          try {
-            localStorage.removeItem('user');
-          } catch (e) {}
+          signOut();
           renderNavAuth();
         });
       }
@@ -700,11 +713,11 @@
           <div class="mobile-user-box">
             <a href="/profile" class="mobile-user-link">
               <div class="mobile-user-avatar">
-                <img src="${avatarUrl}" alt="${user}" style="width: 100%; height: 100%; object-fit: cover; display: block;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-                <span style="display: none; width: 100%; height: 100%; align-items: center; justify-content: center;">${initial}</span>
+                <img src="${esc(avatarUrl)}" alt="${esc(user)}" style="width: 100%; height: 100%; object-fit: cover; display: block;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                <span style="display: none; width: 100%; height: 100%; align-items: center; justify-content: center;">${esc(initial)}</span>
               </div>
               <div style="min-width: 0; flex: 1;">
-                <div class="mobile-user-name">${user}</div>
+                <div class="mobile-user-name">${esc(user)}</div>
                 <div style="font-size: 11px; color: #D97757; font-weight: 500;">${isAdmin ? 'Administrator' : 'View Profile'} →</div>
               </div>
             </a>
@@ -724,9 +737,7 @@
           </div>
         `;
         document.getElementById('navMobileLogoutBtn')?.addEventListener('click', function() {
-          try {
-            localStorage.removeItem('user');
-          } catch (e) {}
+          signOut();
           renderNavAuth();
         });
       }

@@ -6,7 +6,7 @@ frontend:
         - npm ci --cache .npm --prefer-offline
     build:
       commands:
-        - env | grep -e MONGODB_URI >> .env.production
+        - env | grep -e MONGODB_URI -e RESEND_API_KEY -e EMAIL_FROM -e SESSION_SECRET -e SITE_URL >> .env.production
         - npm run build
   artifacts:
     baseDirectory: .next

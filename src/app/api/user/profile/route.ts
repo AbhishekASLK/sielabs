@@ -1,107 +1,67 @@
 import { NextResponse } from 'next/server';
 import connectToDatabase from '@/lib/mongodb';
 import User from '@/models/User';
+import { getSessionUser, isSameOrigin } from '@/lib/session';
+import { exactInsensitive, isEmail, str } from '@/lib/validate';
 
-export async function GET(req: Request) {
+export const dynamic = 'force-dynamic';
+
+const unauthorized = () => NextResponse.json({ message: 'Please sign in again.' }, { status: 401 });
+
+// The signed-in user's own profile. The user comes from the session cookie only: query
+// parameters naming another user are ignored.
+export async function GET() {
   try {
-    const { searchParams } = new URL(req.url);
-    const identifier = searchParams.get('user') || searchParams.get('email');
-
-    if (!identifier) {
-      return NextResponse.json({ message: 'User identifier is required' }, { status: 400 });
-    }
-
-    await connectToDatabase();
-    const user = await User.findOne({
-      $or: [{ name: identifier }, { email: identifier }]
-    }).select('-password');
-
-    if (!user) {
-      // Fallback for demo / localStorage users
-      return NextResponse.json({
-        user: {
-          name: identifier,
-          email: identifier,
-          mobile: '',
-          enrolledPrograms: ['Python with Machine Learning']
-        }
-      }, { status: 200 });
-    }
-
-    const mobileNumber = user.mobile || user.phone || '';
-
-    // If the database document still has the old phone field, quietly unset it
-    if (user.phone !== undefined) {
-      User.updateOne({ _id: user._id }, { $unset: { phone: "" } }).exec().catch(() => {});
-    }
-
-    const userRole = user.role || 'student';
-
-    return NextResponse.json({ 
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        mobile: mobileNumber,
-        role: userRole,
-        enrolledPrograms: user.enrolledPrograms || []
-      } 
-    }, { status: 200 });
-  } catch {
-    // Graceful fallback if database is not reachable
-    const { searchParams } = new URL(req.url);
-    const identifier = searchParams.get('user') || 'Student';
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
     return NextResponse.json({
       user: {
-        name: identifier,
-        email: identifier,
-        mobile: '',
-        role: 'student',
-        enrolledPrograms: []
-      }
+        id: user._id.toString(),
+        name: user.name,
+        email: user.email,
+        mobile: user.mobile || user.phone || '',
+        role: user.role === 'admin' ? 'admin' : 'student',
+        enrolledPrograms: user.enrolledPrograms || [],
+      },
     }, { status: 200 });
+  } catch (error) {
+    console.error('Profile GET error:', error);
+    return NextResponse.json({ message: 'Could not load your profile' }, { status: 500 });
   }
 }
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const { name, email, mobile, phone } = body;
-    const mobileValue = (mobile || phone || '').trim();
+    if (!isSameOrigin(req)) return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
+    const sessionUser = await getSessionUser();
+    if (!sessionUser) return unauthorized();
 
-    if (!name && !email) {
-      return NextResponse.json({ message: 'Name or email is required' }, { status: 400 });
+    const body = await req.json().catch(() => ({}));
+    const name = str(body.name, 80);
+    const email = str(body.email, 254).toLowerCase();
+    const mobile = str(body.mobile || body.phone, 30).replace(/[^0-9+\s-]/g, '');
+
+    if (!name) return NextResponse.json({ message: 'Please enter your name.' }, { status: 400 });
+    if (!isEmail(email)) return NextResponse.json({ message: 'Please enter a valid email address.' }, { status: 400 });
+
+    await connectToDatabase();
+    if (email !== String(sessionUser.email).toLowerCase()) {
+      const taken = await User.findOne({ email: exactInsensitive(email), _id: { $ne: sessionUser._id } }).select('_id').lean();
+      if (taken) return NextResponse.json({ message: 'That email is already used by another account.' }, { status: 409 });
     }
 
-    try {
-      await connectToDatabase();
-      const updatedUser = await User.findOneAndUpdate(
-        { $or: [{ email: email?.trim() }, { name: name?.trim() }] },
-        { 
-          $set: { 
-            name: name?.trim(), 
-            email: email?.trim(), 
-            mobile: mobileValue,
-          },
-          $unset: {
-            phone: ""
-          }
-        },
-        { new: true, upsert: false }
-      ).select('-password');
+    const updated = await User.findByIdAndUpdate(
+      sessionUser._id,
+      { $set: { name, email, mobile }, $unset: { phone: '' } },
+      { new: true }
+    ).select('name email mobile role');
 
-      return NextResponse.json({
-        message: 'Profile updated successfully',
-        user: updatedUser || { name, email, mobile: mobileValue }
-      }, { status: 200 });
-    } catch {
-      // Even if MongoDB fails, acknowledge client update
-      return NextResponse.json({
-        message: 'Profile updated locally',
-        user: { name, email, mobile: mobileValue }
-      }, { status: 200 });
-    }
-  } catch {
+    return NextResponse.json({
+      message: 'Profile updated successfully',
+      user: { name: updated?.name, email: updated?.email, mobile: updated?.mobile || '', role: updated?.role || 'student' },
+    }, { status: 200 });
+  } catch (error) {
+    console.error('Profile POST error:', error);
     return NextResponse.json({ message: 'Failed to update profile' }, { status: 500 });
   }
 }

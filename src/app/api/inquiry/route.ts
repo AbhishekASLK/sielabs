@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { resend, DEFAULT_FROM_EMAIL } from '@/lib/resend';
 import connectToDatabase from '@/lib/mongodb';
 import Inquiry from '@/models/Inquiry';
+import { clientIp, rateLimit, tooManyRequests } from '@/lib/rateLimit';
+import { headerSafe, isEmail, str } from '@/lib/validate';
 
 function escapeHtml(str: string) {
   if (!str) return '';
@@ -15,22 +17,36 @@ function escapeHtml(str: string) {
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const { name, email, phone, program, message } = body;
+    const body = await req.json().catch(() => ({}));
+    const name = str(body.name, 100);
+    const email = str(body.email, 254);
+    const phone = str(body.phone, 30);
+    const program = str(body.program, 120);
+    const message = str(body.message, 3000);
 
     // Validate required fields (only name and phone/WhatsApp required now)
-    if (!name?.trim() || !phone?.trim()) {
+    if (!name || !phone) {
       return NextResponse.json(
         { error: 'Please provide your name and phone / WhatsApp number.' },
         { status: 400 }
       );
     }
 
-    const cleanName = name.trim();
-    const cleanEmail = (email || '').trim().toLowerCase();
-    const cleanPhone = phone.trim();
-    const cleanProgram = (program || 'General Inquiry').trim();
-    const cleanMessage = (message || '').trim();
+    if (!/^[0-9+()s-]{6,30}$/.test(phone)) {
+      return NextResponse.json({ error: 'Please enter a valid phone / WhatsApp number.' }, { status: 400 });
+    }
+    if (email && !isEmail(email)) {
+      return NextResponse.json({ error: 'Please enter a valid email address.' }, { status: 400 });
+    }
+
+    const limit = await rateLimit(`inquiry:ip:${clientIp(req)}`, 5, 60 * 60);
+    if (!limit.ok) return tooManyRequests(limit.retryAfter, 'Too many requests from this network. Please try again later or message us on WhatsApp.');
+
+    const cleanName = name;
+    const cleanEmail = email.toLowerCase();
+    const cleanPhone = phone;
+    const cleanProgram = program || 'General Inquiry';
+    const cleanMessage = message;
 
     // 1. Try to persist to MongoDB (non-blocking if DB fails)
     try {
@@ -48,7 +64,7 @@ export async function POST(req: Request) {
 
     // 2. Send email notification to SieLabs Team (sielabs.inc@gmail.com)
     const recipientEmail = 'sielabs.inc@gmail.com';
-    const emailSubject = `New Callback Request: ${cleanProgram} - ${cleanName} (${cleanPhone})`;
+    const emailSubject = headerSafe(`New Callback Request: ${cleanProgram} - ${cleanName} (${cleanPhone})`);
 
     const digitsOnlyPhone = cleanPhone.replace(/[^0-9]/g, '');
 
@@ -164,10 +180,10 @@ export async function POST(req: Request) {
       success: true,
       message: 'Thank you! Your details have been sent to our team.',
     });
-  } catch (err: any) {
+  } catch (err) {
     console.error('Inquiry API Error:', err);
     return NextResponse.json(
-      { error: err?.message || 'Failed to submit inquiry. Please try again.' },
+      { error: 'Failed to submit inquiry. Please try again.' },
       { status: 500 }
     );
   }

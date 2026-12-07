@@ -13,7 +13,12 @@ const userSchema = new Schema({
   password: { type: String, required: true },
   mobile: { type: String, default: '' },
   role: { type: String, default: 'student', enum: ['student', 'admin'] },
-  enrolledPrograms: { type: [enrolledProgramSchema], default: [] }
+  enrolledPrograms: { type: [enrolledProgramSchema], default: [] },
+  // Incremented on password reset: invalidates every existing session cookie for this user
+  sessionVersion: { type: Number, default: 0 },
+  // Password reset: only a SHA-256 hash of the emailed token is stored
+  resetTokenHash: { type: String, default: undefined },
+  resetTokenExpires: { type: Date, default: undefined }
 }, { timestamps: true });
 
 if (models.User) {

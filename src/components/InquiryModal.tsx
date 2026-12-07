@@ -96,7 +96,8 @@ export default function InquiryModal({ isOpen, onClose, defaultProgram = 'Python
         }),
       });
 
-      const data = await res.json();
+      // An empty or HTML error page must not surface as a JSON parse error
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(data.error || 'Failed to submit request.');
       }

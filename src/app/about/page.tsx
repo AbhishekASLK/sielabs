@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { getUserAvatarUrl, DiceBearStyle } from "@/lib/avatar";
+import { signOut } from "@/lib/clientAuth";
 
 export default function AboutPage() {
   const [userName, setUserName] = useState<string | null>(null);
@@ -50,7 +51,7 @@ export default function AboutPage() {
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem("user");
+    void signOut();
     setUserName(null);
     setIsDropdownOpen(false);
   };

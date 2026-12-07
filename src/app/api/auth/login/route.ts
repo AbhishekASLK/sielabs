@@ -1,38 +1,56 @@
 import { NextResponse } from 'next/server';
 import connectToDatabase from '@/lib/mongodb';
 import User from '@/models/User';
+import { hashPassword, verifyPassword } from '@/lib/password';
+import { setSessionCookie } from '@/lib/session';
+import { clientIp, rateLimit, tooManyRequests } from '@/lib/rateLimit';
+import { exactInsensitive, str } from '@/lib/validate';
 
 export async function POST(req: Request) {
   try {
-    const { email, password } = await req.json();
-    await connectToDatabase();
+    const body = await req.json().catch(() => ({}));
+    const identifier = str(body.email, 254);
+    const password = typeof body.password === 'string' ? body.password.slice(0, 200) : '';
 
-    const user = await User.findOne({
-      $or: [{ email }, { name: email }]
-    });
-    if (!user) return NextResponse.json({ message: 'Invalid credentials' }, { status: 401 });
-
-    // Compare plain text passwords
-    if (password !== user.password) return NextResponse.json({ message: 'Invalid credentials' }, { status: 401 });
-
-    const mobileNumber = user.mobile || user.phone || '';
-
-    // If document still has legacy phone, clean it up
-    if (user.phone !== undefined) {
-      User.updateOne({ _id: user._id }, { $unset: { phone: "" } }).exec().catch(() => {});
+    if (!identifier || !password) {
+      return NextResponse.json({ message: 'Please enter your email and password.' }, { status: 400 });
     }
 
-    const userRole = user.role === 'admin' ? 'admin' : (user.role || 'student');
+    const ip = clientIp(req);
+    const perIp = await rateLimit(`login:ip:${ip}`, 30, 15 * 60);
+    const perAccount = await rateLimit(`login:acct:${identifier.toLowerCase()}`, 8, 15 * 60);
+    if (!perIp.ok || !perAccount.ok) return tooManyRequests(Math.max(perIp.retryAfter, perAccount.retryAfter));
+
+    await connectToDatabase();
+    const user = await User.findOne({
+      $or: [{ email: identifier }, { email: exactInsensitive(identifier) }, { name: identifier }],
+    });
+
+    const { ok, needsRehash } = await verifyPassword(password, user?.password);
+    if (!user || !ok) {
+      return NextResponse.json({ message: 'Invalid credentials' }, { status: 401 });
+    }
+
+    // Accounts created before hashing still hold the plain password: replace it with a hash now.
+    if (needsRehash) {
+      user.password = await hashPassword(password);
+    }
+    const legacyPhone = user.phone;
+    if (legacyPhone !== undefined) user.set('phone', undefined);
+    if (needsRehash || legacyPhone !== undefined) await user.save();
+
+    await setSessionCookie(user._id.toString(), user.sessionVersion || 0);
 
     return NextResponse.json({
       message: 'Login successful',
       name: user.name,
       email: user.email,
-      mobile: mobileNumber,
-      role: userRole,
+      mobile: user.mobile || legacyPhone || '',
+      role: user.role === 'admin' ? 'admin' : 'student',
       enrolledPrograms: user.enrolledPrograms || [],
     }, { status: 200 });
-  } catch {
+  } catch (error) {
+    console.error('Login error:', error);
     return NextResponse.json({ message: 'An error occurred' }, { status: 500 });
   }
 }

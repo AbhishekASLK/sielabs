@@ -4,6 +4,7 @@ import React, { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PROGRAMS as DEFAULT_PROGRAMS, ProgramDefinition } from "@/lib/programsData";
+import { redirectToLogin, signOut } from "@/lib/clientAuth";
 
 interface EnrolledProgramItem {
   programId: string;
@@ -206,6 +207,10 @@ export default function AdminPage() {
       const res = await fetch(`/api/admin/students?admin=${encodeURIComponent(admin)}`, {
         headers: { "x-admin-user": admin }
       });
+      if (res.status === 401 || res.status === 403) {
+        redirectToLogin();
+        return;
+      }
       const data = await res.json();
       if (res.ok) {
         setStudents(data.students || []);
@@ -1132,8 +1137,8 @@ export default function AdminPage() {
 
             {(isMobile || !sidebarCollapsed) && (
               <button
-                onClick={() => {
-                  localStorage.removeItem("user");
+                onClick={async () => {
+                  await signOut();
                   router.push("/login");
                 }}
                 title="Sign Out"

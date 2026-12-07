@@ -1,22 +1,21 @@
 import { NextResponse } from 'next/server';
 import { resend, DEFAULT_FROM_EMAIL } from '@/lib/resend';
+import { clientIp, rateLimit, tooManyRequests } from '@/lib/rateLimit';
+import { escapeHtml, headerSafe, isEmail, isHttpUrl, str } from '@/lib/validate';
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const {
-      fullName,
-      email,
-      phone,
-      githubUrl,
-      linkedinUrl,
-      portfolioUrl,
-      resumeUrl,
-      coverNote,
-      roleTitle = 'Software Engineer Intern',
-    } = body;
-
-    const resolvedLinkedinUrl = linkedinUrl || portfolioUrl;
+    const body = await req.json().catch(() => ({}));
+    // Every field is forced to a bounded string: objects or huge values can't reach the email.
+    const fullName = str(body.fullName, 100);
+    const email = str(body.email, 254);
+    const phone = str(body.phone, 30);
+    const githubUrl = str(body.githubUrl, 300);
+    const resumeUrl = str(body.resumeUrl, 500);
+    const coverNote = str(body.coverNote, 3000);
+    const roleTitle = str(body.roleTitle, 80) || 'Software Engineer Intern';
+    const resolvedLinkedinUrl = str(body.linkedinUrl, 300) || str(body.portfolioUrl, 300);
+    const safeRole = escapeHtml(roleTitle);
 
     // Validate all compulsory fields:
     // Full Name, Email, Phone, GitHub, LinkedIn, Resume, and Why SieLabs
@@ -29,16 +28,25 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
+    if (!isEmail(email)) {
+      return NextResponse.json({ error: 'Please enter a valid email address.' }, { status: 400 });
+    }
+    if (![githubUrl, resolvedLinkedinUrl, resumeUrl].every(isHttpUrl)) {
+      return NextResponse.json({ error: 'GitHub, LinkedIn and Resume must be full links starting with https://' }, { status: 400 });
+    }
+
+    const limit = await rateLimit(`careers:ip:${clientIp(req)}`, 5, 60 * 60);
+    if (!limit.ok) return tooManyRequests(limit.retryAfter, 'Too many applications from this network. Please try again later.');
 
     const recipientEmail = 'sielabs.inc@gmail.com';
-    const emailSubject = `New Application: ${roleTitle} - ${fullName}`;
+    const emailSubject = headerSafe(`New Application: ${roleTitle} - ${fullName}`);
 
     // 1. Email to SieLabs Team (sielabs.inc@gmail.com)
     const adminHtmlContent = `
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border: 1px solid #e7dfc8; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,0.04);">
         <div style="background: linear-gradient(135deg, #9A7B1A, #B89628); padding: 24px 28px; color: #ffffff;">
           <h2 style="margin: 0 0 4px 0; font-size: 20px; font-weight: 700;">SieLabs &bull; New Internship Application</h2>
-          <p style="margin: 0; opacity: 0.92; font-size: 14px; font-weight: 500;">Role: ${roleTitle}</p>
+          <p style="margin: 0; opacity: 0.92; font-size: 14px; font-weight: 500;">Role: ${safeRole}</p>
         </div>
         
         <div style="padding: 28px;">
@@ -94,7 +102,7 @@ export async function POST(req: Request) {
 
     if (error) {
       console.error('Resend error sending to admin:', error);
-      return NextResponse.json({ error: error.message || 'Failed to send email via Resend' }, { status: 400 });
+      return NextResponse.json({ error: 'We could not submit your application right now. Please try again in a few minutes.' }, { status: 502 });
     }
 
     // 2. Automated Confirmation Email to Applicant / Student
@@ -103,13 +111,13 @@ export async function POST(req: Request) {
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border: 1px solid #e7dfc8; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,0.04);">
           <div style="background: linear-gradient(135deg, #9A7B1A, #B89628); padding: 28px; color: #ffffff;">
             <h2 style="margin: 0 0 4px 0; font-size: 22px; font-weight: 700;">SieLabs</h2>
-            <p style="margin: 0; opacity: 0.95; font-size: 14px; font-weight: 500;">Application Confirmation &bull; ${roleTitle}</p>
+            <p style="margin: 0; opacity: 0.95; font-size: 14px; font-weight: 500;">Application Confirmation &bull; ${safeRole}</p>
           </div>
           
           <div style="padding: 28px; color: #222; font-size: 14.5px; line-height: 1.7;">
             <p style="margin-top: 0;">Hi <strong>${escapeHtml(fullName)}</strong>,</p>
             
-            <p>Thank you for applying for the <strong>${roleTitle}</strong> role at <strong>SieLabs</strong>!</p>
+            <p>Thank you for applying for the <strong>${safeRole}</strong> role at <strong>SieLabs</strong>!</p>
             
             <p>We have successfully received your application details, including your GitHub profile, LinkedIn profile, and resume link. Our team will review your profile carefully, and if there is a strong match, we will reach out to you directly with the next steps.</p>
 
@@ -125,7 +133,7 @@ export async function POST(req: Request) {
       await resend.emails.send({
         from: DEFAULT_FROM_EMAIL,
         to: [email],
-        subject: `Thank you for applying to SieLabs – ${roleTitle}`,
+        subject: headerSafe(`Thank you for applying to SieLabs – ${roleTitle}`),
         html: studentHtmlContent,
       });
     } catch (studentEmailErr) {
@@ -134,21 +142,12 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json({ success: true, data });
-  } catch (err: any) {
+  } catch (err) {
     console.error('Career application error:', err);
     return NextResponse.json(
-      { error: err?.message || 'Server error processing application' },
+      { error: 'Server error processing application. Please try again.' },
       { status: 500 }
     );
   }
 }
 
-function escapeHtml(text: string) {
-  if (!text) return '';
-  return String(text)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
-}

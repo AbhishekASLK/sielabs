@@ -28,6 +28,6 @@ export async function GET(req: Request) {
     return NextResponse.json({ students }, { status: 200 });
   } catch (error) {
     console.error('Admin students GET error:', error);
-    return NextResponse.json({ message: 'Failed to fetch students', error: String(error) }, { status: 500 });
+    return NextResponse.json({ message: 'Failed to fetch students' }, { status: 500 });
   }
 }

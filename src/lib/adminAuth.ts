@@ -1,47 +1,21 @@
-import connectToDatabase from '@/lib/mongodb';
-import User from '@/models/User';
+import { getSessionUser, isSameOrigin } from '@/lib/session';
 
 /**
- * Checks if a user is an authorized admin via database role
+ * True only when the request carries a valid session cookie for a user whose role in the
+ * database is 'admin'.
+ *
+ * The extra arguments are ignored on purpose: callers used to pass an admin name or email taken
+ * from the request (header, query string or body), which anyone could fake. They are kept in the
+ * signature only so existing call sites keep compiling.
  */
-export async function isAuthorizedAdmin(
-  reqOrUser?: Request | string | null,
-  fallbackUser?: string | null
-): Promise<boolean> {
-  let identifier: string | null = null;
-
-  if (typeof reqOrUser === 'string') {
-    identifier = reqOrUser;
-  } else if (reqOrUser && typeof reqOrUser === 'object' && 'headers' in reqOrUser) {
-    identifier = reqOrUser.headers.get('x-admin-user');
-    if (!identifier) {
-      try {
-        const url = new URL(reqOrUser.url);
-        identifier = url.searchParams.get('admin');
-      } catch {
-        // Ignore invalid URL
-      }
-    }
-  }
-
-  if (!identifier && fallbackUser) {
-    identifier = fallbackUser;
-  }
-
-  if (!identifier) return false;
-
-  // Database check: Verify user has role 'admin'
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export async function isAuthorizedAdmin(req?: Request | string | null, _ignored?: string | null): Promise<boolean> {
   try {
-    await connectToDatabase();
-    const user = await User.findOne({
-      $or: [{ email: identifier.trim() }, { name: identifier.trim() }]
-    }).select('role');
-    if (user && user.role === 'admin') {
-      return true;
-    }
+    if (req && typeof req === 'object' && !isSameOrigin(req)) return false;
+    const user = await getSessionUser();
+    return user?.role === 'admin';
   } catch (error) {
-    console.error('Error in isAuthorizedAdmin DB check:', error);
+    console.error('Admin session check failed:', error);
+    return false;
   }
-
-  return false;
 }

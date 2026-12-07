@@ -13,7 +13,7 @@ export async function GET() {
     return NextResponse.json({ programs }, { status: 200 });
   } catch (error) {
     console.error('Fetch programs error:', error);
-    return NextResponse.json({ message: 'Failed to fetch programs', error: String(error) }, { status: 500 });
+    return NextResponse.json({ message: 'Failed to fetch programs' }, { status: 500 });
   }
 }
 
@@ -69,7 +69,7 @@ export async function POST(req: Request) {
     }, { status: 201 });
   } catch (error) {
     console.error('Add module error:', error);
-    return NextResponse.json({ message: 'Failed to add module', error: String(error) }, { status: 500 });
+    return NextResponse.json({ message: 'Failed to add module' }, { status: 500 });
   }
 }
 
@@ -120,7 +120,7 @@ export async function DELETE(req: Request) {
     }, { status: 200 });
   } catch (error) {
     console.error('Delete module error:', error);
-    return NextResponse.json({ message: 'Failed to delete module', error: String(error) }, { status: 500 });
+    return NextResponse.json({ message: 'Failed to delete module' }, { status: 500 });
   }
 }
 
@@ -164,7 +164,7 @@ export async function PUT(req: Request) {
     }, { status: 200 });
   } catch (error) {
     console.error('Update module error:', error);
-    return NextResponse.json({ message: 'Failed to update module', error: String(error) }, { status: 500 });
+    return NextResponse.json({ message: 'Failed to update module' }, { status: 500 });
   }
 }
 
@@ -214,6 +214,6 @@ export async function PATCH(req: Request) {
     }, { status: 200 });
   } catch (error) {
     console.error('Sync program error:', error);
-    return NextResponse.json({ message: 'Failed to sync program', error: String(error) }, { status: 500 });
+    return NextResponse.json({ message: 'Failed to sync program' }, { status: 500 });
   }
 }

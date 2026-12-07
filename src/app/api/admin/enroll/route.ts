@@ -68,7 +68,7 @@ export async function POST(req: Request) {
     }, { status: 200 });
   } catch (error) {
     console.error('Admin enroll error:', error);
-    return NextResponse.json({ message: 'Failed to enroll student', error: String(error) }, { status: 500 });
+    return NextResponse.json({ message: 'Failed to enroll student' }, { status: 500 });
   }
 }
 
@@ -112,6 +112,6 @@ export async function DELETE(req: Request) {
     }, { status: 200 });
   } catch (error) {
     console.error('Admin unenroll error:', error);
-    return NextResponse.json({ message: 'Failed to unenroll student', error: String(error) }, { status: 500 });
+    return NextResponse.json({ message: 'Failed to unenroll student' }, { status: 500 });
   }
 }

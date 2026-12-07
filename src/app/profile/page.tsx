@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getUserAvatarUrl, DICEBEAR_STYLES, DiceBearStyle, getRandomAvatarSeed } from "@/lib/avatar";
 import { formatIssueMonth, linkedInAddUrl } from "@/lib/certificateLinks";
+import { redirectToLogin, signOut } from "@/lib/clientAuth";
 
 interface UserProfileData {
   name: string;
@@ -245,6 +246,10 @@ export default function ProfilePage() {
       const res = await fetch(`/api/user/progress?${query.toString()}`, {
         signal: controller.signal,
       });
+      if (res.status === 401) {
+        redirectToLogin();
+        return;
+      }
 
       if (res.ok) {
         const data = await res.json();
@@ -354,8 +359,14 @@ export default function ProfilePage() {
       setUserRole(savedRole);
 
       // Fetch user profile from API
-      fetch(`/api/user/profile?user=${encodeURIComponent(user)}`)
-        .then((res) => res.json())
+      fetch("/api/user/profile")
+        .then((res) => {
+          if (res.status === 401) {
+            redirectToLogin();
+            return null;
+          }
+          return res.json();
+        })
         .then((data) => {
           if (data?.user) {
             const apiMobile = data.user.mobile || data.user.phone || "";
@@ -432,7 +443,7 @@ export default function ProfilePage() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem("user");
+    void signOut();
     setUserName(null);
     setIsDropdownOpen(false);
     router.push("/login");
@@ -447,7 +458,23 @@ export default function ProfilePage() {
     const updatedProfile = { ...profile, mobile: fullMobile };
 
     try {
-      // 1. Update localStorage so all tabs & navbar update instantly
+      // Save on the server first
+      const res = await fetch("/api/user/profile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updatedProfile),
+      });
+      if (res.status === 401) {
+        redirectToLogin();
+        return;
+      }
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setSaveMessage({ type: "error", text: data.message || "Could not save your profile. Please try again." });
+        return;
+      }
+
+      // Saved on the server: update localStorage so all tabs & navbar update instantly
       if (updatedProfile.name.trim()) {
         localStorage.setItem("user", updatedProfile.name.trim());
         setUserName(updatedProfile.name.trim());
@@ -456,24 +483,13 @@ export default function ProfilePage() {
       localStorage.setItem("user_mobile", fullMobile);
       localStorage.removeItem("user_phone");
 
-      // 2. Sync to API route
-      await fetch("/api/user/profile", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updatedProfile),
-      });
-
       setProfile(updatedProfile);
       setJustSaved(true);
       setSaveMessage({ type: "success", text: "Profile details updated successfully!" });
       setTimeout(() => setJustSaved(false), 3000);
       setTimeout(() => setSaveMessage(null), 4500);
     } catch {
-      setProfile(updatedProfile);
-      setJustSaved(true);
-      setSaveMessage({ type: "success", text: "Profile updated locally!" });
-      setTimeout(() => setJustSaved(false), 3000);
-      setTimeout(() => setSaveMessage(null), 4500);
+      setSaveMessage({ type: "error", text: "Network error: your changes were not saved. Please try again." });
     } finally {
       setIsSaving(false);
     }

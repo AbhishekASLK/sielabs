@@ -1,7 +1,17 @@
 "use client";
-import React, { useState } from "react";
+import React, { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+
+// Shown after a session expired (or after the switch to server-side sessions)
+function SessionEndedNote() {
+  if (!useSearchParams().get("expired")) return null;
+  return (
+    <p className="mb-4 text-center text-[13px] font-medium p-2.5 rounded-lg border text-amber-800 bg-amber-50 border-amber-200">
+      Your session has ended. Please sign in again.
+    </p>
+  );
+}
 
 export default function Login() {
   const router = useRouter();
@@ -180,6 +190,9 @@ export default function Login() {
           </p>
         </div>
 
+        <Suspense fallback={null}>
+          <SessionEndedNote />
+        </Suspense>
         <form onSubmit={handleLogin} className="space-y-4" autoComplete="off">
           <div>
             <label className="block text-[12px] font-bold text-[#1A1A1A]/80 uppercase tracking-wide mb-1.5">

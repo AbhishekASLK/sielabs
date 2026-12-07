@@ -48,7 +48,7 @@ export async function POST(req: Request) {
     }, { status: 201 });
   } catch (error) {
     console.error('Add subtopic error:', error);
-    return NextResponse.json({ message: 'Failed to add subtopic', error: String(error) }, { status: 500 });
+    return NextResponse.json({ message: 'Failed to add subtopic' }, { status: 500 });
   }
 }
 
@@ -108,7 +108,7 @@ export async function DELETE(req: Request) {
     }, { status: 200 });
   } catch (error) {
     console.error('Delete subtopic error:', error);
-    return NextResponse.json({ message: 'Failed to delete subtopic', error: String(error) }, { status: 500 });
+    return NextResponse.json({ message: 'Failed to delete subtopic' }, { status: 500 });
   }
 }
 
@@ -154,7 +154,7 @@ export async function PUT(req: Request) {
     }, { status: 200 });
   } catch (error) {
     console.error('Update subtopic error:', error);
-    return NextResponse.json({ message: 'Failed to update subtopic', error: String(error) }, { status: 500 });
+    return NextResponse.json({ message: 'Failed to update subtopic' }, { status: 500 });
   }
 }
 
