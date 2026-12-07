@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 
 interface InquiryModalProps {
   isOpen: boolean;
@@ -54,6 +54,170 @@ function playPopSound() {
   } catch (e) {
     // Audio autoplay or web audio not permitted in silent mode
   }
+}
+
+const PROGRAM_OPTIONS = [
+  { value: 'Python with Machine Learning (4 Months)', label: 'Python with Machine Learning', hint: '4-month guided program' },
+  { value: 'Open Source Mindset', label: 'Open Source Mindset', hint: 'Contribute to real projects' },
+  { value: 'General Inquiry / Mentorship', label: 'General Inquiry / Mentorship', hint: 'Talk to a mentor' },
+];
+
+function ProgramDropdown({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const selected = PROGRAM_OPTIONS.find((o) => o.value === value) ?? PROGRAM_OPTIONS[0];
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [open]);
+
+  const openList = () => {
+    setActive(Math.max(0, PROGRAM_OPTIONS.findIndex((o) => o.value === value)));
+    setOpen(true);
+  };
+
+  const choose = (i: number) => {
+    onChange(PROGRAM_OPTIONS[i].value);
+    setOpen(false);
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (!open) {
+      if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) {
+        e.preventDefault();
+        openList();
+      }
+      return;
+    }
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActive((a) => (a + 1) % PROGRAM_OPTIONS.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActive((a) => (a - 1 + PROGRAM_OPTIONS.length) % PROGRAM_OPTIONS.length);
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      choose(active);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      setOpen(false);
+    } else if (e.key === 'Tab') {
+      setOpen(false);
+    }
+  };
+
+  return (
+    <div ref={rootRef} style={{ position: 'relative' }}>
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => (open ? setOpen(false) : openList())}
+        onKeyDown={onKeyDown}
+        style={{
+          width: '100%',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '8px',
+          padding: '6px 9px',
+          fontSize: '12.5px',
+          borderRadius: '7px',
+          border: `1px solid ${open ? '#D97757' : '#DCD8CD'}`,
+          boxShadow: open ? '0 0 0 3px rgba(217, 119, 87, 0.12)' : 'none',
+          backgroundColor: '#FFFFFF',
+          color: '#141413',
+          outline: 'none',
+          cursor: 'pointer',
+          textAlign: 'left',
+          fontFamily: 'inherit',
+          transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
+        }}
+      >
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{selected.label}</span>
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke={open ? '#D97757' : '#6E6D68'}
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          style={{ flexShrink: 0, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.18s ease' }}
+        >
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </button>
+
+      {open && (
+        <ul
+          role="listbox"
+          aria-label="Program"
+          style={{
+            position: 'absolute',
+            top: 'calc(100% + 5px)',
+            left: 0,
+            right: 0,
+            zIndex: 10,
+            margin: 0,
+            padding: '4px',
+            listStyle: 'none',
+            backgroundColor: '#FFFFFF',
+            border: '1px solid #E5E3DC',
+            borderRadius: '10px',
+            boxShadow: '0 12px 28px rgba(20, 20, 19, 0.12), 0 2px 6px rgba(20, 20, 19, 0.05)',
+            animation: 'inquiryDropdownIn 0.14s cubic-bezier(0.16, 1, 0.3, 1)',
+            transformOrigin: 'top center',
+          }}
+        >
+          {PROGRAM_OPTIONS.map((opt, i) => {
+            const isSelected = opt.value === selected.value;
+            const isActive = i === active;
+            return (
+              <li
+                key={opt.value}
+                role="option"
+                aria-selected={isSelected}
+                onMouseEnter={() => setActive(i)}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => choose(i)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  padding: '7px 9px',
+                  borderRadius: '7px',
+                  cursor: 'pointer',
+                  backgroundColor: isSelected ? 'rgba(217, 119, 87, 0.1)' : isActive ? '#F5F3EE' : 'transparent',
+                  transition: 'background-color 0.12s ease',
+                }}
+              >
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: '12.5px', fontWeight: isSelected ? 600 : 500, color: isSelected ? '#C96442' : '#141413', lineHeight: 1.3 }}>
+                    {opt.label}
+                  </div>
+                  <div style={{ fontSize: '10.5px', color: '#9C9A92', lineHeight: 1.3 }}>{opt.hint}</div>
+                </div>
+                {isSelected && (
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#D97757" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
 }
 
 export default function InquiryModal({ isOpen, onClose, defaultProgram = 'Python with Machine Learning (4 Months)' }: InquiryModalProps) {
@@ -398,26 +562,7 @@ export default function InquiryModal({ isOpen, onClose, defaultProgram = 'Python
                   <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: '#141413', marginBottom: '2px' }}>
                     Program
                   </label>
-                  <select
-                    value={program}
-                    onChange={(e) => setProgram(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '6px 9px',
-                      fontSize: '12px',
-                      borderRadius: '7px',
-                      border: '1px solid #DCD8CD',
-                      backgroundColor: '#FFFFFF',
-                      color: '#141413',
-                      outline: 'none',
-                      boxSizing: 'border-box',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <option value="Python with Machine Learning (4 Months)">Python with Machine Learning</option>
-                    <option value="Open Source Mindset">Open Source Mindset</option>
-                    <option value="General Inquiry / Mentorship">General Inquiry / Mentorship</option>
-                  </select>
+                  <ProgramDropdown value={program} onChange={setProgram} />
                 </div>
 
                 {/* Message / Question */}

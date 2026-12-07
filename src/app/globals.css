@@ -2175,20 +2175,25 @@ footer nav,
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  background: #0284C7;
+  background: #D97757;
   color: #FFFFFF;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8px 24px rgba(2, 132, 199, 0.35);
+  box-shadow: 0 8px 24px rgba(217, 119, 87, 0.35);
   z-index: 999;
   text-decoration: none;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
 
 .claude-support-bubble:hover {
   transform: scale(1.06);
-  box-shadow: 0 12px 30px rgba(2, 132, 199, 0.5);
+  background: #C96442;
+  box-shadow: 0 12px 30px rgba(217, 119, 87, 0.45);
+}
+
+.claude-support-bubble:focus-visible {
+  box-shadow: 0 0 0 3px #FAF9F5, 0 0 0 5px #D97757;
 }
 
 @media (max-width: 840px) {
@@ -2208,6 +2213,17 @@ footer nav,
 
 
 /* ── Inquiry Widget Docked Popover (Bottom Right) ── */
+@keyframes inquiryDropdownIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 @keyframes inquiryWidgetFlyout {
   from {
     opacity: 0;

@@ -157,6 +157,24 @@
           transform: translateY(0) scale(1);
         }
       }
+      @keyframes inquiryDropdownIn {
+        from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+      }
+      .sie-dd-trigger { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 9px; font-size: 12.5px; border-radius: 7px; border: 1px solid #DCD8CD; background: #FFFFFF; color: #141413; outline: none; cursor: pointer; text-align: left; font-family: inherit; box-sizing: border-box; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+      .sie-dd-trigger svg { flex-shrink: 0; transition: transform 0.18s ease; stroke: #6E6D68; }
+      .sie-dd.open .sie-dd-trigger { border-color: #D97757; box-shadow: 0 0 0 3px rgba(217, 119, 87, 0.12); }
+      .sie-dd.open .sie-dd-trigger svg { transform: rotate(180deg); stroke: #D97757; }
+      .sie-dd-list { display: none; position: absolute; top: calc(100% + 5px); left: 0; right: 0; z-index: 10; margin: 0; padding: 4px; list-style: none; background: #FFFFFF; border: 1px solid #E5E3DC; border-radius: 10px; box-shadow: 0 12px 28px rgba(20, 20, 19, 0.12), 0 2px 6px rgba(20, 20, 19, 0.05); animation: inquiryDropdownIn 0.14s cubic-bezier(0.16, 1, 0.3, 1); transform-origin: top center; }
+      .sie-dd.open .sie-dd-list { display: block; }
+      .sie-dd-opt { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 7px; cursor: pointer; transition: background-color 0.12s ease; }
+      .sie-dd-opt.active { background: #F5F3EE; }
+      .sie-dd-opt[aria-selected="true"] { background: rgba(217, 119, 87, 0.1); }
+      .sie-dd-label { font-size: 12.5px; font-weight: 500; color: #141413; line-height: 1.3; }
+      .sie-dd-hint { font-size: 10.5px; color: #9C9A92; line-height: 1.3; }
+      .sie-dd-opt[aria-selected="true"] .sie-dd-label { font-weight: 600; color: #C96442; }
+      .sie-dd-check { flex-shrink: 0; visibility: hidden; }
+      .sie-dd-opt[aria-selected="true"] .sie-dd-check { visibility: visible; }
       @keyframes nudgePopIn {
         from {
           opacity: 0;
@@ -309,11 +327,27 @@
               <label style="display: block; font-size: 11px; font-weight: 600; color: #141413; margin-bottom: 2px;">
                 Program
               </label>
-              <select id="sieInqProgram" style="width: 100%; padding: 6px 9px; font-size: 12px; border-radius: 7px; border: 1px solid #DCD8CD; background: #FFFFFF; color: #141413; outline: none; box-sizing: border-box; cursor: pointer;">
-                <option value="Python with Machine Learning (4 Months)">Python with Machine Learning</option>
-                <option value="Open Source Mindset">Open Source Mindset</option>
-                <option value="General Inquiry / Mentorship">General Inquiry / Mentorship</option>
-              </select>
+              <input type="hidden" id="sieInqProgram" value="Python with Machine Learning (4 Months)" />
+              <div class="sie-dd" id="sieInqProgramDD" style="position: relative;">
+                <button type="button" class="sie-dd-trigger" aria-haspopup="listbox" aria-expanded="false">
+                  <span class="sie-dd-value" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Python with Machine Learning</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <ul class="sie-dd-list" role="listbox" aria-label="Program">
+                  <li class="sie-dd-opt" role="option" data-value="Python with Machine Learning (4 Months)" aria-selected="true">
+                    <div style="flex: 1; min-width: 0;"><div class="sie-dd-label">Python with Machine Learning</div><div class="sie-dd-hint">4-month guided program</div></div>
+                    <svg class="sie-dd-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#D97757" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  </li>
+                  <li class="sie-dd-opt" role="option" data-value="Open Source Mindset" aria-selected="false">
+                    <div style="flex: 1; min-width: 0;"><div class="sie-dd-label">Open Source Mindset</div><div class="sie-dd-hint">Contribute to real projects</div></div>
+                    <svg class="sie-dd-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#D97757" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  </li>
+                  <li class="sie-dd-opt" role="option" data-value="General Inquiry / Mentorship" aria-selected="false">
+                    <div style="flex: 1; min-width: 0;"><div class="sie-dd-label">General Inquiry / Mentorship</div><div class="sie-dd-hint">Talk to a mentor</div></div>
+                    <svg class="sie-dd-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#D97757" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  </li>
+                </ul>
+              </div>
             </div>
 
             <div>
@@ -380,6 +414,65 @@
     backdrop.addEventListener('click', closeModal);
     document.getElementById('sieInquiryCloseBtn')?.addEventListener('click', closeModal);
     document.getElementById('sieInquiryDoneBtn')?.addEventListener('click', closeModal);
+
+    // Custom Program dropdown (replaces native <select> so the open list matches the theme)
+    (function initProgramDropdown() {
+      var dd = document.getElementById('sieInqProgramDD');
+      var hidden = document.getElementById('sieInqProgram');
+      if (!dd || !hidden) return;
+      var trigger = dd.querySelector('.sie-dd-trigger');
+      var valueEl = dd.querySelector('.sie-dd-value');
+      var opts = Array.prototype.slice.call(dd.querySelectorAll('.sie-dd-opt'));
+      var active = 0;
+
+      function setActive(i) {
+        active = i;
+        opts.forEach(function(o, j) { o.classList.toggle('active', j === i); });
+      }
+      function selectedIndex() {
+        for (var i = 0; i < opts.length; i++) if (opts[i].getAttribute('aria-selected') === 'true') return i;
+        return 0;
+      }
+      function openDD() {
+        dd.classList.add('open');
+        trigger.setAttribute('aria-expanded', 'true');
+        setActive(selectedIndex());
+      }
+      function closeDD() {
+        dd.classList.remove('open');
+        trigger.setAttribute('aria-expanded', 'false');
+      }
+      function choose(i) {
+        opts.forEach(function(o, j) { o.setAttribute('aria-selected', j === i ? 'true' : 'false'); });
+        hidden.value = opts[i].getAttribute('data-value');
+        valueEl.textContent = opts[i].querySelector('.sie-dd-label').textContent;
+        closeDD();
+      }
+
+      trigger.addEventListener('click', function() {
+        dd.classList.contains('open') ? closeDD() : openDD();
+      });
+      opts.forEach(function(o, i) {
+        o.addEventListener('mouseenter', function() { setActive(i); });
+        o.addEventListener('mousedown', function(e) { e.preventDefault(); });
+        o.addEventListener('click', function() { choose(i); });
+      });
+      trigger.addEventListener('keydown', function(e) {
+        var isOpen = dd.classList.contains('open');
+        if (!isOpen) {
+          if (['ArrowDown', 'ArrowUp', 'Enter', ' '].indexOf(e.key) !== -1) { e.preventDefault(); openDD(); }
+          return;
+        }
+        if (e.key === 'ArrowDown') { e.preventDefault(); setActive((active + 1) % opts.length); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((active - 1 + opts.length) % opts.length); }
+        else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(active); }
+        else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeDD(); }
+        else if (e.key === 'Tab') { closeDD(); }
+      });
+      document.addEventListener('mousedown', function(e) {
+        if (!dd.contains(e.target)) closeDD();
+      });
+    })();
 
     // Form submit
     var form = document.getElementById('sieInquiryForm');
