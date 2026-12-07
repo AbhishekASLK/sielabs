@@ -238,16 +238,35 @@
             </div>
 
             <div class="hero-image-right reveal" style="transition-delay: 0.15s;">
-                <div class="quote-card-container">
-                    <div class="quote-card">
-                        <div class="quote-icon">"</div>
-                        <p class="quote-text">The best way to predict the future is to invent it.</p>
-                        <div class="quote-author-info">
-                            <img src="./static/alan-kay.jpg" alt="Alan Kay" class="quote-author-image">
-                            <p class="quote-author">— Alan Kay</p>
-                        </div>
+                <aside class="batch-card" aria-label="Current batch">
+                    <div class="batch-card-top">
+                        <p class="batch-label">Current batch</p>
+                        <p class="batch-date">Started 2 May</p>
+                        <p class="batch-sub">Enrollment for this batch is closed.</p>
                     </div>
-                </div>
+
+                    <dl class="batch-rows">
+                        <div>
+                            <dt>Schedule</dt>
+                            <dd>Sat &amp; Sun<span>5:30 &ndash; 7:30 PM (2 hours)</span></dd>
+                        </div>
+                        <div>
+                            <dt>Duration</dt>
+                            <dd>4 months</dd>
+                        </div>
+                        <div>
+                            <dt>Location</dt>
+                            <dd>EuroKids PreSchool, near Maratha Hotel, Narhe, Pune</dd>
+                        </div>
+                        <div>
+                            <dt>Batch size</dt>
+                            <dd>Only 25 students</dd>
+                        </div>
+                    </dl>
+
+                    <span class="btn-primary batch-cta is-disabled" aria-disabled="true">Enrollment closed</span>
+                    <p class="batch-note">Next batch will be announced soon</p>
+                </aside>
             </div>
 
         </div>
@@ -256,141 +275,32 @@
     <!-- CURRICULUM -->
     <main class="curriculum-section" id="curriculum">
         <div class="container">
-            <p class="section-eyebrow reveal">Program Curriculum</p>
-            <h2 class="section-title reveal">Master the open-source workflow through <em>hands-on practice.</em></h2>
+            <div class="learn-head reveal">
+                <p class="section-eyebrow">Program Curriculum</p>
+                <h2 class="learn-title">What you&rsquo;ll <span>Learn</span></h2>
+                <p class="learn-sub">Master the open-source workflow through hands-on practice &mdash; from reading real
+                    codebases to <strong>shipping your first pull request</strong> and building your own project.</p>
+            </div>
 
-            <div class="curriculum-wrapper">
-                <div class="timeline reveal" id="curriculumTimeline">
-
-                    <!-- Module 1 -->
-                    <article class="module-card">
-                        <div class="module-header" onclick="toggleModule(this)">
-                            <div class="module-header-left">
-                                <span class="module-number">01</span>
-                                <h3>Introduction to Open Source</h3>
-                            </div>
-                            <span class="toggle-icon">▼</span>
-                        </div>
-                        <div class="module-body">
-                            <ul class="topic-list">
-                                <li><strong>What is Open Source?</strong>Philosophy of open source, real-world examples,
-                                    and why it matters in modern software</li>
-                                <li><strong>Licenses & Legality</strong>MIT, Apache, GPL — what they allow, restrict,
-                                    and why choosing the right license matters</li>
-                                <li><strong>The OS Ecosystem</strong>Famous projects (Linux, Python, VS Code), companies
-                                    that invest in open source, and career benefits</li>
-                                <li><strong>Anatomy of a GitHub Repo</strong>README, Issues, Pull Requests, Stars,
-                                    Forks, Discussions — understanding every section of a repo</li>
-                            </ul>
-
-                        </div>
-                    </article>
-
-                    <!-- Module 2 -->
-                    <article class="module-card">
-                        <div class="module-header" onclick="toggleModule(this)">
-                            <div class="module-header-left">
-                                <span class="module-number">02</span>
-                                <h3>Reading & Understanding Open Source Code</h3>
-                            </div>
-                            <span class="toggle-icon">▼</span>
-                        </div>
-                        <div class="module-body">
-                            <ul class="topic-list">
-                                <li><strong>Navigating a Large Codebase</strong>Folder structure conventions, reading
-                                    changelogs, using GitHub search and blame to trace logic</li>
-                                <li><strong>Python Basics by Reading Real Code</strong>Variables, data types, control
-                                    flow, functions, and classes — learned by reading and annotating snippets from
-                                    popular Python projects (Flask, requests, click, etc.)</li>
-                                <li><strong>Using AI to Understand Code</strong>Prompting Claude/ChatGPT to explain
-                                    unfamiliar functions, debug errors, and map code flow</li>
-                                <li><strong>Python Project Structure</strong>Understanding __init__.py, setup.py,
-                                    pyproject.toml, and running a project locally for the first time</li>
-                                <li><strong>Hands-on Practice</strong>Modify small parts of open-source Python code
-                                    locally — fix a string, change a default, add a print statement — to build
-                                    confidence and understanding</li>
-                                <li><strong>Issues & Roadmaps</strong>Reading "good first issue" tags, tracking
-                                    milestones, and understanding how maintainers plan releases</li>
-                            </ul>
-
-                        </div>
-                    </article>
-
-                    <!-- Module 3 -->
-                    <article class="module-card">
-                        <div class="module-header" onclick="toggleModule(this)">
-                            <div class="module-header-left">
-                                <span class="module-number">03</span>
-                                <h3>Git & GitHub Version Control</h3>
-                            </div>
-                            <span class="toggle-icon">▼</span>
-                        </div>
-                        <div class="module-body">
-                            <ul class="topic-list">
-                                <li><strong>Git from Scratch</strong>init, add, commit, push, pull — understanding the
-                                    full local-to-remote workflow with hands-on practice</li>
-                                <li><strong>Branching & Merging</strong>Creating feature branches, merging strategies,
-                                    resolving merge conflicts without panic</li>
-                                <li><strong>GitHub Collaboration Flow</strong>Fork vs Clone, opening PRs, writing
-                                    Issues, using Labels, and the GitHub Flow model</li>
-                                <li><strong>Writing Great READMEs</strong>Markdown deep dive, crafting a professional
-                                    README, CONTRIBUTING.md, and CODE_OF_CONDUCT.md</li>
-                            </ul>
-
-                        </div>
-                    </article>
-
-                    <!-- Module 4 -->
-                    <article class="module-card">
-                        <div class="module-header" onclick="toggleModule(this)">
-                            <div class="module-header-left">
-                                <span class="module-number">04</span>
-                                <h3>Make Your First Contribution</h3>
-                            </div>
-                            <span class="toggle-icon">▼</span>
-                        </div>
-                        <div class="module-body">
-                            <ul class="topic-list">
-                                <li><strong>Types of Contributions</strong>Documentation, translations, bug reports,
-                                    unit tests, design — contributions go far beyond code</li>
-                                <li><strong>Your First Code Fix</strong>Fixing typos, adding tests, following code style
-                                    guidelines (PEP8, linters, formatters)</li>
-                                <li><strong>Working with Maintainers</strong>Writing professional PR descriptions,
-                                    responding to review feedback constructively, and respecting community norms</li>
-                                <li><strong>Contribution Sprint</strong>Finding an active project with open "good first
-                                    issues" and pushing a real pull request live</li>
-                            </ul>
-
-                        </div>
-                    </article>
-
-                    <!-- Module 5 -->
-                    <article class="module-card">
-                        <div class="module-header" onclick="toggleModule(this)">
-                            <div class="module-header-left">
-                                <span class="module-number">05</span>
-                                <h3>Build Your Own Project</h3>
-                            </div>
-                            <span class="toggle-icon">▼</span>
-                        </div>
-                        <div class="module-body">
-                            <ul class="topic-list">
-                                <li><strong>Learning by Reading Source</strong>Using open source as a textbook —
-                                    studying frameworks by reading their internals and design decisions</li>
-                                <li><strong>Starting Your Own OS Project</strong>Scoping a small CLI tool or utility,
-                                    structuring it professionally, and writing a compelling README from day one</li>
-                                <li><strong>CI/CD with GitHub Actions</strong>Automating tests, linting, and releases —
-                                    setting up a pipeline that runs on every push</li>
-                                <li><strong>OS Programs & Final Showcase</strong>GSoC, Outreachy, LFX Mentorship
-                                    overview — and presenting your contribution + project to peers for feedback</li>
-                            </ul>
-
-                        </div>
-                    </article>
-
+            <div class="learn-wrap reveal">
+                <div class="learn-toolbar">
+                    <span class="learn-count" id="curriculumSummary">5 modules · 22 topics</span>
+                    <label class="expand-toggle">
+                        <span id="expandAllLabel">Expand All</span>
+                        <input type="checkbox" id="expandAllToggle" role="switch">
+                        <span class="switch" aria-hidden="true"></span>
+                    </label>
                 </div>
 
-
+                <div class="learn-list">
+                    <div id="curriculumTimeline">
+                    <article class="lm open"><h3 class="lm-heading"><button type="button" class="lm-head" id="lm-head-1" aria-expanded="true" aria-controls="lm-body-1"><span class="lm-num">01</span><span class="lm-title">Introduction to Open Source</span><span class="lm-meta">4 topics</span><svg class="lm-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></h3><div class="lm-body" id="lm-body-1" role="region" aria-labelledby="lm-head-1"><div class="lm-inner"><div class="lm-topics"><ul class="check-list"><li><span class="ck-title">What is Open Source?</span><span class="ck-desc">Philosophy of open source, real-world examples &amp; modern software foundations</span></li><li><span class="ck-title">Licenses &amp; Legality</span><span class="ck-desc">MIT, Apache, GPL — permissions, restrictions &amp; choosing licenses</span></li><li><span class="ck-title">The OS Ecosystem</span><span class="ck-desc">Linux, Python, VS Code &amp; career benefits of open source</span></li><li><span class="ck-title">Anatomy of a GitHub Repo</span><span class="ck-desc">README, Issues, Pull Requests, Stars, Forks &amp; Discussions</span></li></ul></div></div></div></article>
+                    <article class="lm"><h3 class="lm-heading"><button type="button" class="lm-head" id="lm-head-2" aria-expanded="false" aria-controls="lm-body-2"><span class="lm-num">02</span><span class="lm-title">Reading &amp; Understanding Open Source Code</span><span class="lm-meta">6 topics</span><svg class="lm-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></h3><div class="lm-body" id="lm-body-2" role="region" aria-labelledby="lm-head-2"><div class="lm-inner"><div class="lm-topics"><ul class="check-list"><li><span class="ck-title">Navigating a Large Codebase</span><span class="ck-desc">Folder structure conventions, changelogs &amp; GitHub blame</span></li><li><span class="ck-title">Python Basics by Reading Real Code</span><span class="ck-desc">Variables, control flow, functions &amp; classes in Flask/requests</span></li><li><span class="ck-title">Using AI to Understand Code</span><span class="ck-desc">Prompting LLMs to explain functions, debug errors &amp; map code flow</span></li><li><span class="ck-title">Python Project Structure</span><span class="ck-desc">__init__.py, setup.py, pyproject.toml &amp; running locally</span></li><li><span class="ck-title">Hands-on Practice</span><span class="ck-desc">Modifying open-source Python code locally to build confidence</span></li><li><span class="ck-title">Issues &amp; Roadmaps</span><span class="ck-desc">Reading &quot;good first issue&quot; tags, milestones &amp; release plans</span></li></ul></div></div></div></article>
+                    <article class="lm"><h3 class="lm-heading"><button type="button" class="lm-head" id="lm-head-3" aria-expanded="false" aria-controls="lm-body-3"><span class="lm-num">03</span><span class="lm-title">Git &amp; GitHub Version Control</span><span class="lm-meta">4 topics</span><svg class="lm-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></h3><div class="lm-body" id="lm-body-3" role="region" aria-labelledby="lm-head-3"><div class="lm-inner"><div class="lm-topics"><ul class="check-list"><li><span class="ck-title">Git from Scratch</span><span class="ck-desc">Init, add, commit, push, pull — full local-to-remote workflow</span></li><li><span class="ck-title">Branching &amp; Merging</span><span class="ck-desc">Creating feature branches, merge strategies &amp; resolving merge conflicts</span></li><li><span class="ck-title">GitHub Collaboration Flow</span><span class="ck-desc">Fork vs Clone, opening PRs, writing Issues &amp; GitHub Flow</span></li><li><span class="ck-title">Writing Great READMEs</span><span class="ck-desc">Markdown deep dive, CONTRIBUTING.md &amp; CODE_OF_CONDUCT.md</span></li></ul></div></div></div></article>
+                    <article class="lm"><h3 class="lm-heading"><button type="button" class="lm-head" id="lm-head-4" aria-expanded="false" aria-controls="lm-body-4"><span class="lm-num">04</span><span class="lm-title">Make Your First Contribution</span><span class="lm-meta">4 topics</span><svg class="lm-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></h3><div class="lm-body" id="lm-body-4" role="region" aria-labelledby="lm-head-4"><div class="lm-inner"><div class="lm-topics"><ul class="check-list"><li><span class="ck-title">Types of Contributions</span><span class="ck-desc">Documentation, translations, bug reports, unit tests &amp; design</span></li><li><span class="ck-title">Your First Code Fix</span><span class="ck-desc">Fixing typos, adding tests, PEP8 linters &amp; formatters</span></li><li><span class="ck-title">Working with Maintainers</span><span class="ck-desc">Writing professional PR descriptions &amp; responding to review feedback</span></li><li><span class="ck-title">Contribution Sprint</span><span class="ck-desc">Finding open &quot;good first issues&quot; and submitting a real pull request</span></li></ul></div></div></div></article>
+                    <article class="lm"><h3 class="lm-heading"><button type="button" class="lm-head" id="lm-head-5" aria-expanded="false" aria-controls="lm-body-5"><span class="lm-num">05</span><span class="lm-title">Build Your Own Project</span><span class="lm-meta">4 topics</span><svg class="lm-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></h3><div class="lm-body" id="lm-body-5" role="region" aria-labelledby="lm-head-5"><div class="lm-inner"><div class="lm-topics"><ul class="check-list"><li><span class="ck-title">Learning by Reading Source</span><span class="ck-desc">Studying production frameworks by reading their internals</span></li><li><span class="ck-title">Starting Your Own OS Project</span><span class="ck-desc">Scoping a CLI tool, clean structure &amp; compelling README</span></li><li><span class="ck-title">CI/CD with GitHub Actions</span><span class="ck-desc">Automating tests, linting &amp; releases on every push</span></li><li><span class="ck-title">OS Programs &amp; Final Showcase</span><span class="ck-desc">GSoC, Outreachy, LFX Mentorship overview &amp; peer presentations</span></li></ul></div></div></div></article>
+                    </div>
+                </div>
             </div>
         </div>
     </main>
@@ -485,14 +395,32 @@
         </div>
     </footer>
 
+    <script src="/programs/python-ml/curriculum.js?v=9"></script>
     <script>
-        // Module accordion
-        function toggleModule(headerEl) {
-            const card = headerEl.parentElement;
-            document.querySelectorAll('.module-card').forEach(c => {
-                if (c !== card) c.classList.remove('active');
-            });
-            card.classList.toggle('active');
+        // Curriculum accordion + Expand All switch
+        const curriculumList = document.getElementById('curriculumTimeline');
+        const expandToggle = document.getElementById('expandAllToggle');
+        const expandLabel = document.getElementById('expandAllLabel');
+        SieCurriculum.initCurriculum(curriculumList, expandToggle, expandLabel);
+
+        // Admins: download the curriculum as a printable PDF checklist with empty tick boxes
+        if (localStorage.getItem('user_role') === 'admin') {
+            const actions = document.createElement('div');
+            actions.className = 'learn-actions';
+            const pdfBtn = document.createElement('button');
+            pdfBtn.type = 'button';
+            pdfBtn.className = 'pdf-btn';
+            pdfBtn.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Download PDF';
+            pdfBtn.addEventListener('click', () => SieCurriculum.printChecklist(curriculumList, [], {
+                title: 'Open Source Mindset',
+                subtitle: 'Curriculum checklist · tick each topic as you complete it',
+                fileName: 'open-source-checklist',
+                banner: '/programs/open-source/static/opensource_thumbnail.jpg',
+                info: [['Duration', '4 months'], ['Schedule', 'Sat & Sun, 5:30 – 7:30 PM'], ['Location', 'In-person · Pune'], ['Batch size', 'Only 25 students']]
+            }));
+            const toggleWrap = expandToggle.closest('.expand-toggle');
+            toggleWrap.parentNode.insertBefore(actions, toggleWrap);
+            actions.append(pdfBtn, toggleWrap);
         }
 
         // Scroll reveal
@@ -507,7 +435,7 @@
         }, { threshold: 0.1 });
         revealEls.forEach(el => observer.observe(el));
 
-        // Dynamically sync modules and submodules from Admin Panel (MongoDB)
+        // Sync modules and subtopics from the Admin Panel (MongoDB); static HTML stays as fallback
         async function syncDynamicCurriculum() {
             try {
                 const res = await fetch('/api/admin/programs/modules');
@@ -516,52 +444,9 @@
                 const prog = (data.programs || []).find(p => p.id === 'open-source' || (p.title && p.title.toLowerCase().includes('open source')));
                 if (!prog || !prog.modules || prog.modules.length === 0) return;
 
-                const container = document.getElementById('curriculumTimeline');
-                if (!container) return;
-
-                function escape(s) {
-                    return String(s || '')
-                        .replace(/&/g, '&amp;')
-                        .replace(/</g, '&lt;')
-                        .replace(/>/g, '&gt;')
-                        .replace(/"/g, '&quot;')
-                        .replace(/'/g, '&#39;');
-                }
-
-                container.innerHTML = prog.modules.map((m, idx) => {
-                    const isActive = idx === 0 ? 'active' : '';
-                    const subtopicsList = (m.subtopics && m.subtopics.length > 0)
-                        ? m.subtopics
-                        : [];
-
-                    const listHtml = subtopicsList.length > 0
-                        ? subtopicsList.map(sub => {
-                            const colonIdx = sub.indexOf(':');
-                            if (colonIdx !== -1) {
-                                const strongPart = sub.substring(0, colonIdx);
-                                const restPart = sub.substring(colonIdx + 1);
-                                return `<li><strong>${escape(strongPart)}</strong>${escape(restPart)}</li>`;
-                            }
-                            return `<li>${escape(sub)}</li>`;
-                        }).join('')
-                        : '<li>Curriculum topics will be updated soon.</li>';
-
-                    return `
-                    <article class="module-card ${isActive}">
-                        <div class="module-header" onclick="toggleModule(this)">
-                            <div class="module-header-left">
-                                <span class="module-number">${escape(m.id)}</span>
-                                <h3>${escape(m.title)}</h3>
-                            </div>
-                            <span class="toggle-icon">▼</span>
-                        </div>
-                        <div class="module-body">
-                            <ul class="topic-list">
-                                ${listHtml}
-                            </ul>
-                        </div>
-                    </article>`;
-                }).join('');
+                curriculumList.innerHTML = SieCurriculum.renderCurriculum(prog.modules);
+                document.getElementById('curriculumSummary').textContent = SieCurriculum.summaryText(prog.modules);
+                SieCurriculum.initCurriculum(curriculumList, expandToggle, expandLabel);
             } catch (err) {
                 console.warn('Dynamic curriculum sync fallback:', err);
             }
