@@ -40,6 +40,7 @@ export const PROGRAMS: ProgramDefinition[] = [
           'Language Fundamentals',
           'Flow Control',
           'Loops - Iterative Statements',
+          'Strings',
           'List, Tuple, Set, Dict',
           'Functions',
           'Problem Solving & Logic Building',

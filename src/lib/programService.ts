@@ -80,14 +80,19 @@ export async function getOrSeedPrograms(): Promise<ProgramDefinition[]> {
           }
         });
       }
-      // One-time insert: explicit loops topic right after 'Flow Control' in the Python module
-      const loopsTopic = 'Loops - Iterative Statements';
+      // One-time inserts in the Python module, applied in order: [insert after, new topic]
+      const subtopicInserts: [string, string][] = [
+        ['Flow Control', 'Loops - Iterative Statements'],
+        ['Loops - Iterative Statements', 'Strings'],
+      ];
       for (const m of pythonMlDoc.modules || []) {
-        const subs: string[] = m.subtopics || [];
-        const flowIdx = subs.indexOf('Flow Control');
-        if (flowIdx !== -1 && !subs.includes(loopsTopic)) {
-          m.subtopics.splice(flowIdx + 1, 0, loopsTopic);
-          renamed = true;
+        for (const [after, topic] of subtopicInserts) {
+          const subs: string[] = m.subtopics || [];
+          const afterIdx = subs.indexOf(after);
+          if (afterIdx !== -1 && !subs.includes(topic)) {
+            m.subtopics.splice(afterIdx + 1, 0, topic);
+            renamed = true;
+          }
         }
       }
       if (renamed) {
