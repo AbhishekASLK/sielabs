@@ -240,6 +240,43 @@ header nav {
 .desktop-cta { /* margin handled by flex gap */ }
 .mobile-cta { display: none !important; }
 
+/* ── Instagram link (navbar) ── */
+.desktop-cta.nav-instagram-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: -6px;
+  width: 36px;
+  height: 36px;
+  padding: 0 !important;
+  line-height: 0;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  color: #141413;
+}
+
+.nav-instagram-btn svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+.nav-instagram-btn:hover {
+  color: var(--gold);
+}
+
+.mobile-cta.nav-instagram-mobile {
+  align-items: center;
+  gap: 8px;
+  background: #FFFFFF !important;
+  border: 1px solid #E2DFD7 !important;
+  color: #141413 !important;
+}
+
+.mobile-cta.nav-instagram-mobile:hover {
+  border-color: var(--gold) !important;
+  color: var(--gold) !important;
+}
+
 .hamburger-btn {
   display: none;
   background: none;

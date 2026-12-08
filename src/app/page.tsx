@@ -285,6 +285,16 @@ export default function Home() {
                 >
                   Join Community
                 </a>
+                <a
+                  href="https://www.instagram.com/sielabs/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="nav-cta mobile-cta nav-instagram-mobile"
+                  onClick={() => setIsNavOpen(false)}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5.5" ry="5.5" /><circle cx="12" cy="12" r="4.2" /><circle cx="17.6" cy="6.4" r="1.1" fill="currentColor" stroke="none" /></svg>
+                  Follow @sielabs
+                </a>
               </div>
             </div>
 
@@ -328,6 +338,18 @@ export default function Home() {
                   <path d="M12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2 22l4.986-1.308A9.948 9.948 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2zm0 18c-1.734 0-3.344-.462-4.737-1.268l-.34-.196-2.955.775.789-2.883-.217-.345A7.954 7.954 0 014 12c0-4.418 3.582-8 8-8s8 3.582 8 8-3.582 8-8 8z" />
                 </svg>
                 Community
+              </a>
+
+              {/* Instagram */}
+              <a
+                href="https://www.instagram.com/sielabs/"
+                target="_blank"
+                rel="noreferrer"
+                className="btn-secondary desktop-cta nav-instagram-btn"
+                aria-label="SieLabs on Instagram (@sielabs)"
+                title="@sielabs on Instagram"
+              >
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5.5" ry="5.5" /><circle cx="12" cy="12" r="4.2" /><circle cx="17.6" cy="6.4" r="1.1" fill="currentColor" stroke="none" /></svg>
               </a>
 
               {/* User Dropdown / Sign in button */}
