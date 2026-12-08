@@ -88,8 +88,8 @@ export const PROGRAMS: ProgramDefinition[] = [
         subtopics: [
           'Introduction to Machine Learning',
           'Data Preprocessing and Feature Engineering',
-          'Supervised Learning (Regression)',
-          'Supervised Learning (Classification)',
+          'Supervised Learning - Regression [Linear, Ridge, Lasso]',
+          'Supervised Learning - Classification [Logistic Regression, KNN, Decision Tree, SVM]',
           'Ensemble Methods',
           'Unsupervised Learning',
           'Model Evaluation and Tuning',

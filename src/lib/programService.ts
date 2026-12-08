@@ -59,15 +59,22 @@ export async function getOrSeedPrograms(): Promise<ProgramDefinition[]> {
       }
     }
 
-    // One-time rename: the Generative AI topic now covers MCP as well
+    // One-time subtopic renames in the stored python-ml syllabus (old name → new name)
+    const subtopicRenames: Record<string, string> = {
+      'Agents and Tool Calling': 'Agents, Tool Calling & MCP',
+      'Supervised Learning (Regression)': 'Supervised Learning - Regression [Linear, Ridge, Lasso]',
+      'Supervised Learning (Classification)': 'Supervised Learning - Classification [Logistic Regression, KNN, Decision Tree, SVM]',
+    };
     if (pythonMlDoc) {
       let renamed = false;
       for (const m of pythonMlDoc.modules || []) {
-        const idx = (m.subtopics || []).indexOf('Agents and Tool Calling');
-        if (idx !== -1) {
-          m.subtopics.set(idx, 'Agents, Tool Calling & MCP');
-          renamed = true;
-        }
+        (m.subtopics || []).forEach((t: string, idx: number) => {
+          const next = subtopicRenames[t];
+          if (next) {
+            m.subtopics.set(idx, next);
+            renamed = true;
+          }
+        });
       }
       if (renamed) {
         pythonMlDoc.markModified('modules');
