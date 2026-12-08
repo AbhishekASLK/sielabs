@@ -64,6 +64,10 @@ export async function getOrSeedPrograms(): Promise<ProgramDefinition[]> {
       'Agents and Tool Calling': 'Agents, Tool Calling & MCP',
       'Supervised Learning (Regression)': 'Supervised Learning - Regression [Linear, Ridge, Lasso]',
       'Supervised Learning (Classification)': 'Supervised Learning - Classification [Logistic Regression, KNN, Decision Tree, SVM]',
+      'Loops - Iterative Statements [for, while, break, continue, range]': 'Loops - Iterative Statements',
+      'Project: Customer Data Analysis Report': 'Project: E-commerce Customer Analytics Report',
+      'Project: Customer Churn Prediction': 'Project: Real-Time Fraud Detection System',
+      'Project: Document Q&A Chatbot': 'Project: JobReady AI: Resume & Interview Copilot',
     };
     if (pythonMlDoc) {
       let renamed = false;
@@ -75,6 +79,16 @@ export async function getOrSeedPrograms(): Promise<ProgramDefinition[]> {
             renamed = true;
           }
         });
+      }
+      // One-time insert: explicit loops topic right after 'Flow Control' in the Python module
+      const loopsTopic = 'Loops - Iterative Statements';
+      for (const m of pythonMlDoc.modules || []) {
+        const subs: string[] = m.subtopics || [];
+        const flowIdx = subs.indexOf('Flow Control');
+        if (flowIdx !== -1 && !subs.includes(loopsTopic)) {
+          m.subtopics.splice(flowIdx + 1, 0, loopsTopic);
+          renamed = true;
+        }
       }
       if (renamed) {
         pythonMlDoc.markModified('modules');

@@ -39,6 +39,7 @@ export const PROGRAMS: ProgramDefinition[] = [
         subtopics: [
           'Language Fundamentals',
           'Flow Control',
+          'Loops - Iterative Statements',
           'List, Tuple, Set, Dict',
           'Functions',
           'Problem Solving & Logic Building',
@@ -79,7 +80,7 @@ export const PROGRAMS: ProgramDefinition[] = [
           'Statistics and Probability',
           'Hypothesis Testing and A/B Testing',
           'Exploratory Data Analysis',
-          'Project: Customer Data Analysis Report'
+          'Project: E-commerce Customer Analytics Report'
         ]
       },
       {
@@ -95,7 +96,7 @@ export const PROGRAMS: ProgramDefinition[] = [
           'Model Evaluation and Tuning',
           'Neural Networks Basics',
           'Model Deployment',
-          'Project: Customer Churn Prediction'
+          'Project: Real-Time Fraud Detection System'
         ]
       },
       {
@@ -110,7 +111,7 @@ export const PROGRAMS: ProgramDefinition[] = [
           'Fine-tuning and Open-Source Models',
           'Evaluation and Guardrails',
           'Building and Deploying GenAI Apps',
-          'Project: Document Q&A Chatbot'
+          'Project: JobReady AI: Resume & Interview Copilot'
         ]
       }
     ]
