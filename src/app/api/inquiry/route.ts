@@ -72,7 +72,7 @@ export async function POST(req: Request) {
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 580px; margin: 0 auto; background: #FAF9F5; border: 1px solid #E5E3DC; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.06);">
         <div style="background: #141413; padding: 24px 28px; color: #FAF9F5;">
           <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
-            <span style="font-size: 16px; font-weight: 700; color: #D97757; letter-spacing: -0.01em;">SieLabs Academy</span>
+            <span style="font-size: 16px; font-weight: 700; color: #FF781E; letter-spacing: -0.01em;">SieLabs Academy</span>
           </div>
           <h2 style="margin: 0 0 4px 0; font-size: 20px; font-weight: 600; color: #FFFFFF;">New Contact / Callback Request</h2>
           <p style="margin: 0; font-size: 13px; color: #A19F97;">Submitted via website floating widget</p>
@@ -97,7 +97,7 @@ export async function POST(req: Request) {
               <tr style="border-bottom: 1px solid #F0EEE6;">
                 <td style="padding: 10px 0; color: #6E6D68; font-weight: 500;">Email:</td>
                 <td style="padding: 10px 0;">
-                  <a href="mailto:${escapeHtml(cleanEmail)}" style="color: #D97757; text-decoration: none; font-weight: 600;">
+                  <a href="mailto:${escapeHtml(cleanEmail)}" style="color: #FF781E; text-decoration: none; font-weight: 600;">
                     ${escapeHtml(cleanEmail)}
                   </a>
                 </td>
@@ -106,7 +106,7 @@ export async function POST(req: Request) {
               <tr style="border-bottom: 1px solid #F0EEE6;">
                 <td style="padding: 10px 0; color: #6E6D68; font-weight: 500;">Program / Interest:</td>
                 <td style="padding: 10px 0;">
-                  <span style="display: inline-block; background: #F3EAE2; color: #3E231B; padding: 3px 10px; border-radius: 9999px; font-size: 12px; font-weight: 600; border: 1px solid rgba(217, 119, 87, 0.25);">
+                  <span style="display: inline-block; background: #F3EAE2; color: #3E231B; padding: 3px 10px; border-radius: 9999px; font-size: 12px; font-weight: 600; border: 1px solid rgba(255, 120, 30, 0.25);">
                     ${escapeHtml(cleanProgram)}
                   </span>
                 </td>
@@ -157,7 +157,7 @@ export async function POST(req: Request) {
               <p>Our mentors will contact you via WhatsApp / Phone at <strong>${escapeHtml(cleanPhone)}</strong>.</p>
               <p>You can also join our WhatsApp community:</p>
               <p style="margin: 18px 0;">
-                <a href="https://chat.whatsapp.com/FhMDzQ9D6oVJ7E9WT21Xw6?s=cl&p=a&ilr=1" target="_blank" style="display: inline-block; background: #D97757; color: #FFFFFF; font-weight: 600; padding: 10px 20px; border-radius: 9999px; text-decoration: none; font-size: 13.5px;">
+                <a href="https://chat.whatsapp.com/FhMDzQ9D6oVJ7E9WT21Xw6?s=cl&p=a&ilr=1" target="_blank" style="display: inline-block; background: #FF781E; color: #FFFFFF; font-weight: 600; padding: 10px 20px; border-radius: 9999px; text-decoration: none; font-size: 13.5px;">
                   Join WhatsApp Community →
                 </a>
               </p>

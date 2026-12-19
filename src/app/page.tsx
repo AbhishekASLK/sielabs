@@ -2,7 +2,6 @@
 import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { getUserAvatarUrl, DiceBearStyle } from '@/lib/avatar';
-import InquiryModal from '@/components/InquiryModal';
 import { signOut } from "@/lib/clientAuth";
 
 export default function Home() {
@@ -15,7 +14,6 @@ export default function Home() {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isNavOpen, setIsNavOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [isInquiryModalOpen, setIsInquiryModalOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -235,8 +233,8 @@ export default function Home() {
                       width: "36px",
                       height: "36px",
                       borderRadius: "50%",
-                      backgroundColor: "rgba(218, 119, 86, 0.15)",
-                      border: isDropdownOpen ? "2px solid var(--gold)" : "1px solid rgba(218, 119, 86, 0.4)",
+                      backgroundColor: "rgba(255, 120, 30, 0.15)",
+                      border: isDropdownOpen ? "2px solid var(--gold)" : "1px solid rgba(255, 120, 30, 0.4)",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
@@ -278,7 +276,7 @@ export default function Home() {
                     >
                       {/* Anthropic-style User Info Header with Avatar Alignment */}
                       <div style={{ display: "flex", alignItems: "center", gap: "10px", padding: "7px 10px 6px" }}>
-                        <div style={{ width: "32px", height: "32px", borderRadius: "50%", background: "rgba(217, 119, 87, 0.12)", border: "1px solid rgba(217, 119, 87, 0.3)", overflow: "hidden", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                        <div style={{ width: "32px", height: "32px", borderRadius: "50%", background: "rgba(255, 120, 30, 0.12)", border: "1px solid rgba(255, 120, 30, 0.3)", overflow: "hidden", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
                           <img
                             src={avatarUrl}
                             alt={userName || "Profile"}
@@ -500,10 +498,7 @@ export default function Home() {
             </p>
 
             <div className="hh-actions">
-              <button type="button" onClick={() => setIsInquiryModalOpen(true)} className="btn-primary hh-btn">
-                Get started
-              </button>
-              <a href="/programs/index.html" className="btn-secondary hh-btn">
+              <a href="/programs/index.html" className="btn-primary hh-btn">
                 Explore Programs
               </a>
             </div>
@@ -803,12 +798,6 @@ export default function Home() {
           </div>
         </div>
       </footer>
-
-      {/* ── INQUIRY MODAL (Sends lead info via email & stores in DB) ── */}
-      <InquiryModal
-        isOpen={isInquiryModalOpen}
-        onClose={() => setIsInquiryModalOpen(false)}
-      />
     </>
   );
 }

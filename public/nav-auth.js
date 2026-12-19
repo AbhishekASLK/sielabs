@@ -57,7 +57,7 @@
         border: 1px solid transparent;
       }
       .nav-auth-btn--ghost:hover {
-        color: var(--gold, #D97757) !important;
+        color: var(--gold, #FF781E) !important;
       }
       .mobile-menu-auth {
         display: none !important;
@@ -84,14 +84,14 @@
         width: 32px;
         height: 32px;
         border-radius: 50%;
-        background: rgba(217, 119, 87, 0.15);
-        color: #D97757;
+        background: rgba(255, 120, 30, 0.15);
+        color: #FF781E;
         display: flex;
         align-items: center;
         justify-content: center;
         font-weight: 700;
         font-size: 13px;
-        border: 1px solid rgba(217, 119, 87, 0.4);
+        border: 1px solid rgba(255, 120, 30, 0.4);
         flex-shrink: 0;
         overflow: hidden;
       }
@@ -186,7 +186,7 @@
               aria-label="User profile menu"
               aria-expanded="false"
               aria-haspopup="true"
-              style="width: 36px; height: 36px; border-radius: 50%; background-color: rgba(218, 119, 86, 0.15); border: 1px solid rgba(218, 119, 86, 0.4); display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--gold, #D97757); font-weight: 700; font-size: 14px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04); transition: all 0.2s ease; outline: none; overflow: hidden; padding: 0;"
+              style="width: 36px; height: 36px; border-radius: 50%; background-color: rgba(255, 120, 30, 0.15); border: 1px solid rgba(255, 120, 30, 0.4); display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--gold, #FF781E); font-weight: 700; font-size: 14px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04); transition: all 0.2s ease; outline: none; overflow: hidden; padding: 0;"
             >
               <img src="${esc(avatarUrl)}" alt="${esc(user)}" style="width: 100%; height: 100%; object-fit: cover; display: block;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
               <span style="display: none; width: 100%; height: 100%; align-items: center; justify-content: center;">${esc(initial)}</span>
@@ -199,9 +199,9 @@
             >
               <!-- Anthropic-style User Info Header with Avatar Alignment -->
               <div style="display: flex; align-items: center; gap: 10px; padding: 7px 10px 6px;">
-                <div style="width: 32px; height: 32px; border-radius: 50%; background: rgba(217, 119, 87, 0.12); border: 1px solid rgba(217, 119, 87, 0.3); overflow: hidden; flex-shrink: 0; display: flex; align-items: center; justify-content: center;">
+                <div style="width: 32px; height: 32px; border-radius: 50%; background: rgba(255, 120, 30, 0.12); border: 1px solid rgba(255, 120, 30, 0.3); overflow: hidden; flex-shrink: 0; display: flex; align-items: center; justify-content: center;">
                   <img src="${esc(avatarUrl)}" alt="${esc(user)}" style="width: 100%; height: 100%; object-fit: cover; display: block;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-                  <span style="display: none; width: 100%; height: 100%; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #D97757;">${esc(initial)}</span>
+                  <span style="display: none; width: 100%; height: 100%; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #FF781E;">${esc(initial)}</span>
                 </div>
                 <div style="min-width: 0; flex: 1;">
                   <p style="margin: 0; font-size: 13px; font-weight: 600; color: #141413; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.25;">
@@ -311,7 +311,7 @@
             dropdownMenu.style.display = isOpen ? 'block' : 'none';
           }
           if (avatarBtn) {
-            avatarBtn.style.border = isOpen ? '2px solid var(--gold, #D97757)' : '1px solid rgba(218, 119, 86, 0.4)';
+            avatarBtn.style.border = isOpen ? '2px solid var(--gold, #FF781E)' : '1px solid rgba(255, 120, 30, 0.4)';
             avatarBtn.setAttribute('aria-expanded', String(isOpen));
           }
         }
@@ -337,7 +337,7 @@
               </div>
               <div style="min-width: 0; flex: 1;">
                 <div class="mobile-user-name">${esc(user)}</div>
-                <div style="font-size: 11px; color: #D97757; font-weight: 500;">${isAdmin ? 'Administrator' : 'View Profile'} →</div>
+                <div style="font-size: 11px; color: #FF781E; font-weight: 500;">${isAdmin ? 'Administrator' : 'View Profile'} →</div>
               </div>
             </a>
             ${isAdmin ? `
@@ -387,7 +387,7 @@
           var btn = document.getElementById('navUserAvatarBtn');
           if (menu) menu.style.display = 'none';
           if (btn) {
-            btn.style.border = '1px solid rgba(218, 119, 86, 0.4)';
+            btn.style.border = '1px solid rgba(255, 120, 30, 0.4)';
             btn.setAttribute('aria-expanded', 'false');
           }
         }
@@ -408,12 +408,11 @@
           var btn = document.getElementById('navUserAvatarBtn');
           if (menu) menu.style.display = 'none';
           if (btn) {
-            btn.style.border = '1px solid rgba(218, 119, 86, 0.4)';
+            btn.style.border = '1px solid rgba(255, 120, 30, 0.4)';
             btn.setAttribute('aria-expanded', 'false');
           }
           var navLinks = document.getElementById('navLinks');
           if (navLinks) navLinks.classList.remove('show');
-          if (window.closeInquiryModal) window.closeInquiryModal();
         }
 
         // Global Ctrl+K / Cmd+K to focus search box

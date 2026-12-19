@@ -141,9 +141,9 @@ body::after {
 
 .claude-search-box:hover,
 .claude-search-box:focus-within {
-  border-color: rgba(217, 119, 87, 0.6);
+  border-color: rgba(255, 120, 30, 0.6);
   background: #FFFFFF;
-  box-shadow: 0 2px 8px rgba(217, 119, 87, 0.08);
+  box-shadow: 0 2px 8px rgba(255, 120, 30, 0.08);
 }
 
 .claude-search-box input {

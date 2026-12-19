@@ -123,7 +123,7 @@ export default function AboutPage() {
                 onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#F3F1EC")}
                 onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#FFFFFF")}
               >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="#D97757">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="#FF781E">
                   <path d="M17.472 14.382c-.301-.15-1.777-.878-2.053-.978-.276-.1-.477-.15-.677.15-.2.3-.776.978-.952 1.178-.175.2-.351.225-.651.075-.3-.15-1.265-.466-2.41-1.487-.893-.796-1.496-1.78-1.671-2.08-.175-.3-.019-.462.13-.611.135-.134.301-.35.451-.525.15-.176.201-.301.301-.5.1-.2.05-.376-.025-.526-.075-.15-.677-1.632-.927-2.232-.244-.583-.493-.504-.677-.514-.175-.01-.376-.01-.576-.01-.2 0-.525.075-.8.375-.276.3-1.053 1.029-1.053 2.509 0 1.48 1.077 2.908 1.227 3.109.15.2 2.119 3.235 5.134 4.536.717.31 1.277.495 1.713.633.72.228 1.376.195 1.895.118.578-.086 1.777-.726 2.027-1.428.25-.7.25-1.3.175-1.428-.075-.128-.276-.228-.576-.378z" />
                   <path d="M12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2 22l4.986-1.308A9.948 9.948 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2zm0 18c-1.734 0-3.344-.462-4.737-1.268l-.34-.196-2.955.775.789-2.883-.217-.345A7.954 7.954 0 014 12c0-4.418 3.582-8 8-8s8 3.582 8 8-3.582 8-8 8z" />
                 </svg>
@@ -142,8 +142,8 @@ export default function AboutPage() {
                       width: "36px",
                       height: "36px",
                       borderRadius: "50%",
-                      backgroundColor: "rgba(218, 119, 86, 0.15)",
-                      border: isDropdownOpen ? "2px solid #D97757" : "1px solid rgba(218, 119, 86, 0.4)",
+                      backgroundColor: "rgba(255, 120, 30, 0.15)",
+                      border: isDropdownOpen ? "2px solid #FF781E" : "1px solid rgba(255, 120, 30, 0.4)",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
@@ -172,7 +172,7 @@ export default function AboutPage() {
                       role="menu"
                     >
                       <div style={{ display: "flex", alignItems: "center", gap: "10px", padding: "7px 10px 6px" }}>
-                        <div style={{ width: "32px", height: "32px", borderRadius: "50%", background: "rgba(217, 119, 87, 0.12)", border: "1px solid rgba(217, 119, 87, 0.3)", overflow: "hidden", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                        <div style={{ width: "32px", height: "32px", borderRadius: "50%", background: "rgba(255, 120, 30, 0.12)", border: "1px solid rgba(255, 120, 30, 0.3)", overflow: "hidden", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
                           <img src={avatarUrl} alt={userName} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                         </div>
                         <div style={{ minWidth: 0, flex: 1 }}>
@@ -295,7 +295,7 @@ export default function AboutPage() {
       <main style={{ flex: 1, padding: "56px 24px 80px", maxWidth: "980px", width: "100%", margin: "0 auto", boxSizing: "border-box" }}>
         {/* Breadcrumb navigation */}
         <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "var(--text-muted, #6E6D68)", marginBottom: "28px" }}>
-          <Link href="/" style={{ color: "#D97757", textDecoration: "none", fontWeight: 500 }}>
+          <Link href="/" style={{ color: "#FF781E", textDecoration: "none", fontWeight: 500 }}>
             ← Home
           </Link>
           <span>/</span>
@@ -304,7 +304,7 @@ export default function AboutPage() {
 
         {/* Hero Section */}
         <div style={{ marginBottom: "48px" }}>
-          <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", padding: "4px 12px", borderRadius: "9999px", backgroundColor: "rgba(217, 119, 87, 0.12)", color: "#D97757", fontSize: "12px", fontWeight: 600, letterSpacing: "0.04em", textTransform: "uppercase", marginBottom: "16px" }}>
+          <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", padding: "4px 12px", borderRadius: "9999px", backgroundColor: "rgba(255, 120, 30, 0.12)", color: "#FF781E", fontSize: "12px", fontWeight: 600, letterSpacing: "0.04em", textTransform: "uppercase", marginBottom: "16px" }}>
             <span>Founder & Creator</span>
           </div>
           <h1 style={{ fontFamily: "var(--font-serif, 'DM Serif Display', Georgia, serif)", fontSize: "clamp(36px, 4.5vw, 52px)", fontWeight: 400, lineHeight: 1.15, letterSpacing: "-0.02em", margin: "0 0 16px", color: "#141413" }}>
@@ -321,7 +321,7 @@ export default function AboutPage() {
           {/* Card 1: Official Profiles & Direct Links */}
           <div style={{ backgroundColor: "#FFFFFF", borderRadius: "18px", border: "1px solid #E5E3DC", padding: "28px 24px", boxShadow: "0 4px 20px rgba(0, 0, 0, 0.03)" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "16px", marginBottom: "22px" }}>
-              <div style={{ width: "56px", height: "56px", borderRadius: "50%", background: "linear-gradient(135deg, #D97757 0%, #A05236 100%)", display: "flex", alignItems: "center", justifyContent: "center", color: "#FFFFFF", fontWeight: 700, fontSize: "20px", boxShadow: "0 4px 12px rgba(217, 119, 87, 0.3)" }}>
+              <div style={{ width: "56px", height: "56px", borderRadius: "50%", background: "linear-gradient(135deg, #FF781E 0%, #A05236 100%)", display: "flex", alignItems: "center", justifyContent: "center", color: "#FFFFFF", fontWeight: 700, fontSize: "20px", boxShadow: "0 4px 12px rgba(255, 120, 30, 0.3)" }}>
                 AB
               </div>
               <div>
@@ -410,7 +410,7 @@ export default function AboutPage() {
               {/* Instagram: SieLabs */}
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 14px", borderRadius: "12px", border: "1px solid #EFECE4", backgroundColor: "#FAF9F5", transition: "all 0.15s ease" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                  <div style={{ width: "36px", height: "36px", borderRadius: "8px", backgroundColor: "rgba(217, 119, 87, 0.15)", border: "1px solid rgba(217, 119, 87, 0.3)", display: "flex", alignItems: "center", justifyContent: "center", color: "#D97757" }}>
+                  <div style={{ width: "36px", height: "36px", borderRadius: "8px", backgroundColor: "rgba(255, 120, 30, 0.15)", border: "1px solid rgba(255, 120, 30, 0.3)", display: "flex", alignItems: "center", justifyContent: "center", color: "#FF781E" }}>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <rect width="20" height="20" x="2" y="2" rx="5" ry="5"></rect>
                       <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
@@ -435,7 +435,7 @@ export default function AboutPage() {
                     href="https://instagram.com/sielabs"
                     target="_blank"
                     rel="noreferrer"
-                    style={{ padding: "6px 12px", fontSize: "12px", borderRadius: "6px", backgroundColor: "#D97757", color: "#FFFFFF", textDecoration: "none", fontWeight: 600, display: "flex", alignItems: "center", gap: "4px" }}
+                    style={{ padding: "6px 12px", fontSize: "12px", borderRadius: "6px", backgroundColor: "#FF781E", color: "#FFFFFF", textDecoration: "none", fontWeight: 600, display: "flex", alignItems: "center", gap: "4px" }}
                   >
                     <span>Open</span>
                     <span style={{ fontSize: "10px" }}>↗</span>
@@ -449,7 +449,7 @@ export default function AboutPage() {
           <div style={{ backgroundColor: "#FFFFFF", borderRadius: "18px", border: "1px solid #E5E3DC", padding: "28px 24px", boxShadow: "0 4px 20px rgba(0, 0, 0, 0.03)", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "14px" }}>
-                <div style={{ width: "32px", height: "32px", borderRadius: "8px", backgroundColor: "rgba(217, 119, 87, 0.12)", display: "flex", alignItems: "center", justifyContent: "center", color: "#D97757" }}>
+                <div style={{ width: "32px", height: "32px", borderRadius: "8px", backgroundColor: "rgba(255, 120, 30, 0.12)", display: "flex", alignItems: "center", justifyContent: "center", color: "#FF781E" }}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
                   </svg>
@@ -465,15 +465,15 @@ export default function AboutPage() {
 
               <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "16px" }}>
                 <div style={{ display: "flex", alignItems: "flex-start", gap: "10px", fontSize: "13.5px", color: "#141413" }}>
-                  <span style={{ color: "#D97757", fontWeight: 700 }}>•</span>
+                  <span style={{ color: "#FF781E", fontWeight: 700 }}>•</span>
                   <span><strong>Cohort-based Engineering:</strong> Small-batch, hands-on masterclasses in Python, ML, and Systems.</span>
                 </div>
                 <div style={{ display: "flex", alignItems: "flex-start", gap: "10px", fontSize: "13.5px", color: "#141413" }}>
-                  <span style={{ color: "#D97757", fontWeight: 700 }}>•</span>
+                  <span style={{ color: "#FF781E", fontWeight: 700 }}>•</span>
                   <span><strong>Open Source Mindset:</strong> Navigating production codebases, contributing upstream, and collaborating.</span>
                 </div>
                 <div style={{ display: "flex", alignItems: "flex-start", gap: "10px", fontSize: "13.5px", color: "#141413" }}>
-                  <span style={{ color: "#D97757", fontWeight: 700 }}>•</span>
+                  <span style={{ color: "#FF781E", fontWeight: 700 }}>•</span>
                   <span><strong>Engineering Lab Culture:</strong> Learning through execution, architecture reviews, and production systems craft.</span>
                 </div>
               </div>

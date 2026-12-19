@@ -14,7 +14,7 @@
   /* Elevated chip & control surface */
   --border: rgba(20, 20, 19, 0.08);
   /* Hairline warm gray border */
-  --border-gold: rgba(217, 119, 87, 0.35);
+  --border-gold: rgba(255, 120, 30, 0.35);
   /* Terracotta accent border */
   --border-card: #E5E3DC;
   /* Distinctive light card border */
@@ -24,11 +24,11 @@
   /* Warm stone readable secondary text */
   --text-dim: #9C9A92;
   /* Subdued metadata & secondary text */
-  --gold: #D97757;
+  --gold: #FF781E;
   /* Anthropic signature Terracotta / Crail accent */
-  --gold-light: #C96442;
+  --gold-light: #E5640F;
   /* Deepened Terracotta for button hover/active */
-  --gold-pale: rgba(217, 119, 87, 0.09);
+  --gold-pale: rgba(255, 120, 30, 0.09);
   /* Soft terracotta tint/glow */
   --clay-hero: #F3EAE2;
   /* Claude Academy course banner warm clay parchment */
@@ -134,7 +134,7 @@ body::after {
   transform: translateX(-50%);
   width: 800px;
   height: 800px;
-  background: radial-gradient(ellipse, rgba(217, 119, 87, 0.06) 0%, transparent 70%);
+  background: radial-gradient(ellipse, rgba(255, 120, 30, 0.06) 0%, transparent 70%);
   pointer-events: none;
   z-index: 0;
 }
@@ -883,8 +883,8 @@ h3 {
 
 .card-badge-ongoing {
   background: rgba(255, 255, 255, 0.95);
-  border: 1px solid rgba(217, 119, 87, 0.35);
-  color: #C96442;
+  border: 1px solid rgba(255, 120, 30, 0.35);
+  color: #E5640F;
 }
 
 .card-badge-completed {
@@ -930,7 +930,7 @@ h3 {
 }
 
 .program-schedule svg {
-  color: #D97757;
+  color: #FF781E;
   flex-shrink: 0;
 }
 
@@ -1677,7 +1677,7 @@ footer nav,
   position: relative;
   overflow: hidden;
   margin-bottom: 36px;
-  box-shadow: 0 8px 24px rgba(217, 119, 87, 0.08), 0 1px 3px rgba(0, 0, 0, 0.03);
+  box-shadow: 0 8px 24px rgba(255, 120, 30, 0.08), 0 1px 3px rgba(0, 0, 0, 0.03);
 }
 
 .claude-breadcrumb-link {
@@ -1735,7 +1735,7 @@ footer nav,
 }
 
 .claude-meta-chip svg {
-  color: #D97757;
+  color: #FF781E;
   flex-shrink: 0;
 }
 
@@ -1767,9 +1767,9 @@ footer nav,
 
 .claude-search-box:hover,
 .claude-search-box:focus-within {
-  border-color: rgba(217, 119, 87, 0.6);
+  border-color: rgba(255, 120, 30, 0.6);
   background: #FFFFFF;
-  box-shadow: 0 2px 8px rgba(217, 119, 87, 0.08);
+  box-shadow: 0 2px 8px rgba(255, 120, 30, 0.08);
 }
 
 .claude-search-box input {
@@ -1843,10 +1843,10 @@ footer nav,
 }
 
 .filter-btn.active {
-  background: var(--gold, #D97757);
+  background: var(--gold, #FF781E);
   color: #FFFFFF;
-  border-color: var(--gold, #D97757);
-  box-shadow: 0 2px 10px rgba(217, 119, 87, 0.28);
+  border-color: var(--gold, #FF781E);
+  box-shadow: 0 2px 10px rgba(255, 120, 30, 0.28);
 }
 
 .program-card.filter-hidden,

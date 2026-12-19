@@ -332,7 +332,7 @@ function CertificateContent() {
                 onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#F3F1EC')}
                 onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#FFFFFF')}
               >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="#D97757">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="#FF781E">
                   <path d="M17.472 14.382c-.301-.15-1.777-.878-2.053-.978-.276-.1-.477-.15-.677.15-.2.3-.776.978-.952 1.178-.175.2-.351.225-.651.075-.3-.15-1.265-.466-2.41-1.487-.893-.796-1.496-1.78-1.671-2.08-.175-.3-.019-.462.13-.611.135-.134.301-.35.451-.525.15-.176.201-.301.301-.5.1-.2.05-.376-.025-.526-.075-.15-.677-1.632-.927-2.232-.244-.583-.493-.504-.677-.514-.175-.01-.376-.01-.576-.01-.2 0-.525.075-.8.375-.276.3-1.053 1.029-1.053 2.509 0 1.48 1.077 2.908 1.227 3.109.15.2 2.119 3.235 5.134 4.536.717.31 1.277.495 1.713.633.72.228 1.376.195 1.895.118.578-.086 1.777-.726 2.027-1.428.25-.7.25-1.3.175-1.428-.075-.128-.276-.228-.576-.378z" />
                   <path d="M12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2 22l4.986-1.308A9.948 9.948 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2zm0 18c-1.734 0-3.344-.462-4.737-1.268l-.34-.196-2.955.775.789-2.883-.217-.345A7.954 7.954 0 014 12c0-4.418 3.582-8 8-8s8 3.582 8 8-3.582 8-8 8z" />
                 </svg>
@@ -351,8 +351,8 @@ function CertificateContent() {
                       width: '36px',
                       height: '36px',
                       borderRadius: '50%',
-                      backgroundColor: 'rgba(217, 119, 87, 0.15)',
-                      border: isDropdownOpen ? '2px solid #D97757' : '1px solid rgba(217, 119, 87, 0.4)',
+                      backgroundColor: 'rgba(255, 120, 30, 0.15)',
+                      border: isDropdownOpen ? '2px solid #FF781E' : '1px solid rgba(255, 120, 30, 0.4)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -389,7 +389,7 @@ function CertificateContent() {
                     >
                       {/* Anthropic-style User Info Header with Avatar Alignment */}
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '7px 10px 6px' }}>
-                        <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'rgba(217, 119, 87, 0.12)', border: '1px solid rgba(217, 119, 87, 0.3)', overflow: 'hidden', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'rgba(255, 120, 30, 0.12)', border: '1px solid rgba(255, 120, 30, 0.3)', overflow: 'hidden', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                           <img
                             src={avatarUrl}
                             alt={userName || 'Profile'}
@@ -809,7 +809,7 @@ function CertificateContent() {
                 <Link href="/programs/index.html" style={{ color: '#6E6D68', textDecoration: 'none' }}>Programs</Link>
                 <Link href="/products/index.html" style={{ color: '#6E6D68', textDecoration: 'none' }}>Products</Link>
                 <Link href="/careers/index.html" style={{ color: '#6E6D68', textDecoration: 'none' }}>Careers</Link>
-                <Link href="/certificate" style={{ color: '#D97757', textDecoration: 'none', fontWeight: 600 }}>Certificate Verification</Link>
+                <Link href="/certificate" style={{ color: '#FF781E', textDecoration: 'none', fontWeight: 600 }}>Certificate Verification</Link>
               </nav>
             </div>
 
@@ -976,8 +976,8 @@ function CertificateContent() {
           transition: background 0.15s, border-color 0.15s;
         }
         .cv-btn:hover { background: #F3F1EC; border-color: #C9C3B5; }
-        .cv-btn.is-primary { background: var(--gold, #D97757); border-color: var(--gold, #D97757); color: #FFFFFF; }
-        .cv-btn.is-primary:hover { background: var(--gold-light, #C96442); border-color: var(--gold-light, #C96442); }
+        .cv-btn.is-primary { background: var(--gold, #FF781E); border-color: var(--gold, #FF781E); color: #FFFFFF; }
+        .cv-btn.is-primary:hover { background: var(--gold-light, #E5640F); border-color: var(--gold-light, #E5640F); }
         .cv-btn:focus-visible, .cv-icon-btn:focus-visible { outline: 2px solid #9A7B1A; outline-offset: 2px; }
         .cv-note { margin: 14px 0 0; text-align: center; font-size: 13px; color: #6E6D68; }
         .cv-cred.is-preview { background: #F7F5F0; border-style: dashed; }
