@@ -2204,35 +2204,6 @@ footer nav,
   border-color: #CECAC0;
 }
 
-/* ── Floating Help Bubble (Bottom Right) ── */
-.claude-support-bubble {
-  position: fixed;
-  bottom: 24px;
-  right: 24px;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: #D97757;
-  color: #FFFFFF;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 8px 24px rgba(217, 119, 87, 0.35);
-  z-index: 999;
-  text-decoration: none;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
-}
-
-.claude-support-bubble:hover {
-  transform: scale(1.06);
-  background: #C96442;
-  box-shadow: 0 12px 30px rgba(217, 119, 87, 0.45);
-}
-
-.claude-support-bubble:focus-visible {
-  box-shadow: 0 0 0 3px #FAF9F5, 0 0 0 5px #D97757;
-}
-
 @media (max-width: 840px) {
   .claude-search-box {
     display: none !important;
@@ -2278,7 +2249,7 @@ footer nav,
     left: 12px !important;
     width: auto !important;
     max-width: none !important;
-    bottom: 82px !important;
+    bottom: 12px !important;
   }
 }
 
@@ -2287,18 +2258,6 @@ footer nav,
   from {
     opacity: 0;
     transform: translateY(6px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-
-@keyframes nudgePopIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.92);
   }
   to {
     opacity: 1;

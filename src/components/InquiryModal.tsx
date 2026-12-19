@@ -306,7 +306,7 @@ export default function InquiryModal({ isOpen, onClose, defaultProgram = 'Python
         className="inquiry-widget-card"
         style={{
           position: 'fixed',
-          bottom: '84px',
+          bottom: '24px',
           right: '24px',
           width: '325px',
           maxWidth: 'calc(100vw - 28px)',
