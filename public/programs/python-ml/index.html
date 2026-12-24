@@ -460,7 +460,7 @@
         </div>
     </footer>
 
-    <script src="curriculum.js?v=9"></script>
+    <script src="curriculum.js?v=13"></script>
     <script>
         // Curriculum accordion + Expand All switch
         const curriculumList = document.getElementById('curriculumTimeline');
@@ -478,10 +478,43 @@
             pdfBtn.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Download PDF';
             pdfBtn.addEventListener('click', () => SieCurriculum.printChecklist(curriculumList, document.querySelectorAll('.locked-row'), {
                 title: 'Python with Machine Learning',
-                subtitle: 'Curriculum checklist · tick each topic as you complete it',
-                fileName: 'python-ml-checklist',
+                kicker: 'Syllabus checklist',
                 banner: '/programs/python-ml/python_ml_thumbnail.png',
-                info: [['Duration', '4 months'], ['Schedule', 'Sat, Sun, Tue & Wed'], ['Location', 'In-person · Pune'], ['Projects', '3 real-world projects']]
+                fileName: 'python-ml-syllabus-and-jobs',
+                info: [['Duration', '4 months'], ['Schedule', 'Sat, Sun, Tue & Wed'], ['Location', 'In-person, Pune'], ['Projects', '3 real-world projects']],
+                // Last page: careers and where to apply
+                careers: {
+                    title: 'Where can Python take you?',
+                    roles: [
+                        ['bars', 'Data Analyst', 'Finds answers in data'],
+                        ['trend', 'Data Scientist', 'Predicts what happens next'],
+                        ['db', 'Data Engineer', 'Moves and stores big data'],
+                        ['brain', 'ML Engineer', 'Builds models that learn'],
+                        ['spark', 'GenAI Engineer', 'Builds chatbots and AI agents'],
+                        ['code', 'Python Developer', 'Builds software with Python'],
+                        ['server', 'Backend Developer', 'Runs the app behind the screen'],
+                        ['flow', 'Automation Engineer', 'Makes repeat work automatic']
+                    ],
+                    tip: ['Don’t ask others, “What should I learn?”', 'Open LinkedIn or Naukri. Read job descriptions.', 'You will know what companies want.'],
+                    applyTitle: 'Where to apply',
+                    apply: [
+                        { logo: '/programs/python-ml/pdf/linkedin.png', h: 32, name: 'LinkedIn', desc: 'Network and referrals' },
+                        { logo: '/programs/python-ml/pdf/indeed.png', h: 24, name: 'Indeed', desc: 'Jobs near you' },
+                        { logo: '/programs/python-ml/pdf/naukri.png', h: 31, name: 'Naukri', desc: 'Fresher jobs in India' },
+                        { logo: '/programs/python-ml/pdf/foundit.png', h: 36, name: 'Foundit', desc: 'Jobs across India' },
+                        { logo: '/programs/python-ml/pdf/glassdoor.png', h: 32, name: 'Glassdoor', desc: 'Reviews and salaries' },
+                        { logo: '/programs/python-ml/pdf/unstop.png', h: 32, name: 'Unstop', desc: 'Hackathons, contests' },
+                        { logo: '/programs/python-ml/pdf/wellfound.png', h: 15, name: 'Wellfound', desc: 'Startup jobs' },
+                        { logo: '/programs/python-ml/pdf/internshala.png', h: 25, name: 'Internshala', desc: 'Student internships' }
+                    ],
+                    post: {
+                        avatar: '/programs/python-ml/pdf/avatar.png',
+                        name: 'AbhishekASLK',
+                        handle: '@AbhishekASLK',
+                        text: '“Your success in life will be determined largely by your ability to speak, your ability to write, and the quality of your ideas, in that order.” — Patrick Winston',
+                        time: '10:58 AM · Dec 11, 2026'
+                    }
+                }
             }));
             const toggleWrap = expandToggle.closest('.expand-toggle');
             toggleWrap.parentNode.insertBefore(actions, toggleWrap);
