@@ -19,7 +19,7 @@ export const PROGRAMS: ProgramDefinition[] = [
     id: 'python-ml',
     title: 'Python with Machine Learning',
     badge: 'Active Cohort',
-    schedule: 'Sat, Sun, Tue & Wed',
+    schedule: 'Wed, Thu, Sat & Sun',
     duration: '4 Months',
     link: '/programs/python-ml/index.html',
     modules: [

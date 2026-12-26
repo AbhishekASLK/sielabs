@@ -531,7 +531,7 @@ export default function Home() {
               </span>
               <span>
                 <b>Enrolling now</b>
-                <small>Sat, Sun, Tue &amp; Wed · 4 months</small>
+                <small>Wed, Thu, Sat &amp; Sun · 4 months</small>
               </span>
             </div>
 
